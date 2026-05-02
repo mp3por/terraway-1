@@ -9,7 +9,7 @@ opencode.json
 components.json
 
 # shadcn files
-src/components/ui/**
+src/lib/client/shadcn/components/**
 
 # Dependencies
 node_modules/

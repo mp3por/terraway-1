@@ -17,8 +17,8 @@ fi
 # Skip files that shouldn't be formatted
 # - node_modules (dependencies)
 # - .next (build output)
-# - src/components/ui (shadcn components, excluded from Prettier per .prettierignore)
-if [[ "$file_path" =~ (node_modules|\.next|src/components/ui) ]]; then
+# - src/lib/client/shadcn/components (shadcn components, excluded from Prettier per .prettierignore)
+if [[ "$file_path" =~ (node_modules|\.next|src/lib/client/shadcn/components) ]]; then
   exit 0
 fi
 

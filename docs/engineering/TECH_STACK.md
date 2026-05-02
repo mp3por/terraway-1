@@ -42,21 +42,21 @@ This document describes the technologies used in the **foodobox-api-web-2** appl
 
 ### shadcn/ui Component Management
 
-The `src/components/ui/` directory is managed by the **shadcn CLI** and treated as an **external dependency**:
+The `src/lib/client/shadcn/components/` directory is managed by the **shadcn CLI** and treated as an **external dependency**:
 
 | Concern | Treatment | Mechanism |
 |---------|-----------|-----------|
 | **ESLint** | Excluded | `globalIgnores` in `eslint.config.mjs` |
-| **Prettier** | Excluded | `src/components/ui/**` in `.prettierignore` |
+| **Prettier** | Excluded | `src/lib/client/shadcn/components/**` in `.prettierignore` |
 | **TypeScript** | Type-checked | Not excluded from `tsconfig.json` |
 | **Component tests** | Not required | Treated as external (see [TESTING_PHILOSOPHY.md](./TESTING_PHILOSOPHY.md)) |
 | **Git** | Tracked | Files are committed to the repository |
 
 **Rules:**
 
-- Do not manually edit files in `src/components/ui/`. Updates should come from the shadcn CLI: `npx shadcn@latest add <component>`.
-- Do not write component tests for `src/components/ui/` files.
-- If a shadcn component needs customization, create a wrapper in `src/components/f_ui/` (e.g. `FButton` wraps `Button`, `FCard` wraps `Card`).
+- Do not manually edit files in `src/lib/client/shadcn/components/`. Updates should come from the shadcn CLI: `npx shadcn@latest add <component>`.
+- Do not write component tests for `src/lib/client/shadcn/components/` files.
+- If a shadcn component needs customization, create a wrapper in `src/lib/client/components/` (e.g. `FButton` wraps `Button`, `FCard` wraps `Card`).
 
 ## State & Forms
 

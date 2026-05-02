@@ -50,8 +50,8 @@ Pass Supabase browser clients and dependencies **into** service functions from t
 
 ## Where files live
 
-- Feature components: `src/components/<feature>/` (e.g. `auth/`, `profile/`)
-- Shared UI: `src/components/f_ui/` (project building blocks), `src/components/ui/` (Radix/shadcn primitives)
+- Feature components: `src/lib/client/features/<feature>/` (e.g. `auth/`, `profile/`)
+- Shared UI: `src/lib/client/components/` (project building blocks), `src/lib/client/shadcn/components/` (Radix/shadcn primitives)
 - Browser services: `src/lib/client/<domain>/`
 - Shared logic: `src/lib/shared/`
 
@@ -59,8 +59,8 @@ Pass Supabase browser clients and dependencies **into** service functions from t
 
 When creating new frontend code, follow the patterns in these files:
 
-- **Component** (with form + service): `src/components/auth/forms/login-form.tsx` — Component-Service split, i18n, form handling, service delegation
+- **Component** (with form + service): `src/lib/client/features/auth/forms/login-form.tsx` — Component-Service split, i18n, form handling, service delegation
 - **Browser service**: `src/lib/client/auth/login_handler_browser.ts` — orchestration, API calls, error handling, best-effort patterns
 - **Service test**: `src/lib/client/auth/login_handler_browser.test.ts` — mocked API/Supabase, behavior assertions
-- **Component test**: `src/components/auth/forms/login-form.test.tsx` — mocked deps, call-parameter assertions, data-testid hierarchy
-- **Shared UI wrapper**: `src/components/f_ui/` — project wrappers around shadcn primitives (FButton, FCard, etc.)
+- **Component test**: `src/lib/client/features/auth/forms/login-form.test.tsx` — mocked deps, call-parameter assertions, data-testid hierarchy
+- **Shared UI wrapper**: `src/lib/client/components/` — project wrappers around shadcn primitives (FButton, FCard, etc.)

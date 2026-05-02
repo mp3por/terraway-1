@@ -44,7 +44,7 @@ Co-locate tests next to source: `foo.test.ts` beside `foo.ts`.
 
 ## What NOT to test
 
-- Shadcn/Radix primitives (from `src/components/ui/`)
+- Shadcn/Radix primitives (from `src/lib/client/shadcn/components/`)
 - Third-party library behavior
 - Implementation details (internal state, private methods)
 

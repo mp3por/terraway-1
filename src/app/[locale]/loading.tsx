@@ -1,4 +1,4 @@
-import { FSpinner } from "@/components/f_ui/f_spinner";
+import { FSpinner } from "@client/components/f_spinner/f_spinner";
 
 export default function Loading() {
   return (

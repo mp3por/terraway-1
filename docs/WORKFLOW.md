@@ -391,7 +391,7 @@ For full-stack plans, ALL backend steps must come before ANY frontend steps. Thi
 **Frontend (in order — see `CODING_STANDARDS_FRONT_END.md` § Frontend Implementation Order):**
 9. **Data layer** — API models (`*_api.ts`), form data schemas (+ unit tests)
 10. **Browser services** — API calls via `apiClient`, discriminated union returns (+ unit tests)
-11. **F_UI wrappers** — Install shadcn components, create wrappers in `f_ui/` (+ unit tests)
+11. **F_UI wrappers** — Install shadcn components, create wrappers in `src/lib/client/components/<name>/` (+ unit tests)
 12. **Translations** — Add keys to both `en.json` and `bg.json` under appropriate namespaces
 13. **Feature components** — Compose browser services + F_UI wrappers, wire event handlers (+ unit tests)
 14. **Pages** — Thin server components (layout, metadata, compose feature components)

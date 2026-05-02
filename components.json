@@ -11,11 +11,11 @@
     "prefix": ""
   },
   "aliases": {
-    "components": "@/components",
-    "utils": "@shared/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@client/shadcn/components",
+    "utils": "@client/shadcn/cn",
+    "ui": "@client/shadcn/components",
+    "lib": "@client",
+    "hooks": "@client/hooks"
   },
   "iconLibrary": "lucide"
 }

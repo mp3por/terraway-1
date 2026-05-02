@@ -1,7 +1,7 @@
 ---
 description: F_UI wrapper patterns — testid prop, variant forwarding, cn() usage, forwardRef, test templates with mocked base components
 globs:
-  - "**/f_ui/**"
+  - "**/lib/client/components/**"
 alwaysApply: false
 ---
 
@@ -11,7 +11,7 @@ Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md` § Cross-compon
 
 ## Wrapper scaffold
 
-Each wrapper: `"use client"`, wraps one base from `src/components/ui/`, named function expression.
+Each wrapper: `"use client"`, wraps one base from `src/lib/client/shadcn/components/`, named function expression.
 
 1. **`testid: string` required** — maps to `data-testid` on root element
 2. **`cn()` for every className** — even single-class props
@@ -29,9 +29,9 @@ Each wrapper: `"use client"`, wraps one base from `src/components/ui/`, named fu
 
 ## Canonical examples
 
-- `src/components/f_ui/f_card.tsx` — Simple wrapper
-- `src/components/f_ui/f_button.tsx` — Interactive wrapper
-- `src/components/f_ui/f_input_file.tsx` — Ref-forwarding wrapper
+- `src/lib/client/components/f_card/f_card.tsx` — Simple wrapper
+- `src/lib/client/components/f_button/f_button.tsx` — Interactive wrapper
+- `src/lib/client/components/f_input_file/f_input_file.tsx` — Ref-forwarding wrapper
 
 ## Test patterns
 
@@ -45,8 +45,8 @@ const { mockBaseCard, mockCn } = vi.hoisted(() => ({
   mockCn: vi.fn((...args: any[]) => args.filter(Boolean).join(" ")),
 }));
 
-vi.mock("@/components/ui/card", () => ({ Card: mockBaseCard }));
-vi.mock("@shared/utils", () => ({ cn: mockCn }));
+vi.mock("@client/shadcn/components/card", () => ({ Card: mockBaseCard }));
+vi.mock("@client/shadcn/cn", () => ({ cn: mockCn }));
 ```
 
 ### Required test groups
@@ -60,4 +60,4 @@ vi.mock("@shared/utils", () => ({ cn: mockCn }));
 - Ref handle (forwardRef wrappers only)
 - Event wiring (onClick, onChange where applicable)
 
-### Chain stops at `src/components/ui/` — no tests for shadcn base components.
+### Chain stops at `src/lib/client/shadcn/components/` — no tests for shadcn base components.

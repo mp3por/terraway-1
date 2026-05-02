@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@client/shadcn/components/sonner";
 import { LanguageSwitcher } from "@client/i18n/LanguageSwitcher";
 import { locales } from "@shared/i18n/config";
 import type { Metadata } from "next";

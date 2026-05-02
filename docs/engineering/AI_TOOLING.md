@@ -135,7 +135,7 @@ Cursor rules are `.mdc` files in `.cursor/rules/`. They activate based on glob p
 | `route-layer.mdc` | `**/app/api/**` | Route handlers | Standard and admin/cron route patterns, response interfaces, applyCookies, no unit tests |
 | `domain-modeling.mdc` | `**/shared/domain/**` | Domain models | Read/write/API model patterns, test templates for all three model types, fixture strategy |
 | `fe-service-layer.mdc` | `**/lib/client/**` | Browser services | Discriminated union returns, apiClient usage, best-effort patterns, SupabaseBrowserClient injection |
-| `f-ui-wrapper.mdc` | `**/f_ui/**` | F_UI wrappers | testid prop, variant forwarding, cn() usage, forwardRef, mocked base component tests |
+| `f-ui-wrapper.mdc` | `**/lib/client/components/**` | F_UI wrappers | testid prop, variant forwarding, cn() usage, forwardRef, mocked base component tests |
 
 **How activation works**: `project-rules.mdc` is injected into every Composer session. The other twelve activate only when the files you're editing match their glob patterns. Multiple rules can be active simultaneously.
 
@@ -157,7 +157,7 @@ Cursor hooks run automatically at specific events in the agent lifecycle. Two ho
 
 | Hook | Trigger | Script | Purpose |
 |------|---------|--------|---------|
-| `afterFileEdit` | After agent edits any file | `.cursor/hooks/format.sh` | Auto-format with Prettier (skips `node_modules/`, `.next/`, `src/components/ui/`) |
+| `afterFileEdit` | After agent edits any file | `.cursor/hooks/format.sh` | Auto-format with Prettier (skips `node_modules/`, `.next/`, `src/lib/client/shadcn/components/`) |
 | `stop` | When agent loop ends | `.cursor/hooks/lint-typecheck.sh` | Run lint + typecheck and report results via followup message |
 
 **Configuration**: Hooks are defined in `.cursor/hooks.json` with timeouts (15s for format, 120s for lint-typecheck). Scripts are executable bash files that read JSON input from stdin and optionally return JSON output.

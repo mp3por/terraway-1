@@ -11,7 +11,7 @@ Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md` § Where compon
 
 ### What is an F_UI wrapper?
 
-F_UI wrappers live in `src/components/f_ui/` and wrap one base component from `src/components/ui/` (shadcn). They provide:
+F_UI wrappers live in `src/lib/client/components/` and wrap one base component from `src/lib/client/shadcn/components/` (shadcn). They provide:
 
 - A required `testid: string` prop mapped to `data-testid`
 - Structured props instead of raw children composition
@@ -29,8 +29,8 @@ Wraps a base component with structured props. No interactivity beyond what the b
 "use client";
 
 import * as React from "react";
-import { Card as BaseCard, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@shared/utils";
+import { Card as BaseCard, CardContent, CardHeader, CardTitle } from "@client/shadcn/components/card";
+import { cn } from "@client/shadcn/cn";
 
 export interface FCardProps {
   title: string;
@@ -61,9 +61,9 @@ Adds behavior on top of the base component — loading state, icon/label slots, 
 "use client";
 
 import * as React from "react";
-import { FSpinner } from "@/components/f_ui/f_spinner";
-import { Button as BaseButton, type buttonVariants } from "@/components/ui/button";
-import { cn } from "@shared/utils";
+import { FSpinner } from "@client/components/f_spinner/f_spinner";
+import { Button as BaseButton, type buttonVariants } from "@client/shadcn/components/button";
+import { cn } from "@client/shadcn/cn";
 import type { VariantProps } from "class-variance-authority";
 
 export type FButtonProps = {
@@ -107,8 +107,8 @@ Uses `React.forwardRef` to expose an imperative handle (e.g. `reset()`). Compose
 "use client";
 
 import * as React from "react";
-import { FButton } from "@/components/f_ui/f_button";
-import { cn } from "@shared/utils";
+import { FButton } from "@client/components/f_button/f_button";
+import { cn } from "@client/shadcn/cn";
 
 export type FInputFileHandle = { reset: () => void };
 
@@ -156,7 +156,7 @@ FInputFile.displayName = "FInputFile";
 
 1. **`"use client"`** — Always. F_UI wrappers are client components.
 2. **`testid: string` prop** — Required (not optional). Maps to `data-testid` on the root element.
-3. **`cn()` for className** — Every className prop passes through `cn()` from `@shared/utils`, even if it's the only class.
+3. **`cn()` for className** — Every className prop passes through `cn()` from `@client/shadcn/cn`, even if it's the only class.
 4. **Named function expression** — `function FCard` not arrow. Exception: `forwardRef` uses the same pattern inside the wrapper.
 5. **Conditional rendering** — Use `!= null` checks, not `&&` with potentially falsy values: `{footer != null && <CardFooter>...`
 6. **No `asChild`** — Never expose `asChild`. For cross-component styling, use `variant` props with `buttonVariants`.
@@ -183,7 +183,7 @@ Mock all base components and `cn()` via `vi.hoisted()`. Mocked components render
  * - Composes sub-components in the correct DOM hierarchy
  *
  * All dependencies are mocked. Rendering correctness of BaseCard
- * is verified by its own test suite (chain stops at src/components/ui/).
+ * is verified by its own test suite (chain stops at src/lib/client/shadcn/components/).
  */
 import { render, screen, within } from "@testing-library/react";
 import { FCard } from "./f_card";
@@ -198,13 +198,13 @@ const { mockBaseCard, mockCardHeader, mockCardTitle, mockCardContent, mockCn } =
   mockCn: vi.fn((...args: any[]) => args.filter(Boolean).join(" ")),
 }));
 
-vi.mock("@/components/ui/card", () => ({
+vi.mock("@client/shadcn/components/card", () => ({
   Card: mockBaseCard,
   CardHeader: mockCardHeader,
   CardTitle: mockCardTitle,
   CardContent: mockCardContent,
 }));
-vi.mock("@shared/utils", () => ({ cn: mockCn }));
+vi.mock("@client/shadcn/cn", () => ({ cn: mockCn }));
 ```
 
 ### What to assert
@@ -300,5 +300,5 @@ it("FButton onClick triggers the hidden input click()", () => {
 4. **No `asChild`** — Use `variant` props with `buttonVariants` for cross-component styling
 5. **Mock base components** — Render `data-testid` and `children` in mocks for hierarchy testing
 6. **Assert call parameters, not rendered output** — The base component's rendering is its own responsibility
-7. **Chain stops at `src/components/ui/`** — No tests for shadcn base components
+7. **Chain stops at `src/lib/client/shadcn/components/`** — No tests for shadcn base components
 8. **Named function expression** — `function FCard` inside `const FCard: React.FC<Props> = function FCard(...)`

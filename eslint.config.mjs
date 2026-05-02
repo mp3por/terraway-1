@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scripts/**",
-    "src/components/ui/**", // shadcn components - managed by shadcn CLI
+    "src/lib/client/shadcn/components/**", // shadcn components - managed by shadcn CLI
   ]),
   {
     rules: {
