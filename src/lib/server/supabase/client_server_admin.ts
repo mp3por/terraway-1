@@ -6,8 +6,6 @@ import type { Database } from "@shared/supabase/types";
  * This bypasses RLS and should ONLY be used in server-side code (API routes).
  *
  * Use cases:
- * - Accessing merge_tokens table (no client policies)
- * - Deleting anonymous users after merge
  * - Any operation that needs to bypass RLS
  *
  * @throws Error if required environment variables are not set

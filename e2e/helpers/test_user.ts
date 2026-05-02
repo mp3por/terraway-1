@@ -15,7 +15,6 @@
  */
 
 import { randomUUID } from "crypto";
-import { deleteUserAdminService } from "@server/services/user/delete_user_admin_service";
 import type { TestAdminClient } from "./test_supabase_client";
 
 const DEFAULT_PASSWORD = "TestPassword123!";
@@ -60,10 +59,7 @@ export async function createTestUser(params: { adminClient: TestAdminClient; pas
   };
 
   const cleanup = async () => {
-    await deleteUserAdminService({
-      adminClient,
-      userId: user.id,
-    });
+    await adminClient.auth.admin.deleteUser(user.id);
   };
 
   return { user, cleanup };

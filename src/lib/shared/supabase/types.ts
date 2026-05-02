@@ -28,70 +28,13 @@ export type Database = {
   };
   public: {
     Tables: {
-      merge_tokens: {
-        Row: {
-          anonymous_user_id: string;
-          created_at: string;
-          expires_at: string;
-          id: string;
-          token: string;
-        };
-        Insert: {
-          anonymous_user_id: string;
-          created_at: string;
-          expires_at: string;
-          id?: string;
-          token: string;
-        };
-        Update: {
-          anonymous_user_id?: string;
-          created_at?: string;
-          expires_at?: string;
-          id?: string;
-          token?: string;
-        };
-        Relationships: [];
-      };
-      profiles: {
-        Row: {
-          avatar_url: string | null;
-          created_at: string;
-          email: string | null;
-          full_name: string | null;
-          id: string;
-          last_activity_at: string | null;
-          needs_password: boolean | null;
-          updated_at: string;
-        };
-        Insert: {
-          avatar_url?: string | null;
-          created_at: string;
-          email?: string | null;
-          full_name?: string | null;
-          id: string;
-          last_activity_at?: string | null;
-          needs_password?: boolean | null;
-          updated_at: string;
-        };
-        Update: {
-          avatar_url?: string | null;
-          created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id?: string;
-          last_activity_at?: string | null;
-          needs_password?: boolean | null;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+      [_ in never]: never;
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      cleanup_expired_merge_tokens: { Args: never; Returns: undefined };
-      get_inactive_anonymous_user_ids: { Args: never; Returns: string[] };
+      [_ in never]: never;
     };
     Enums: {
       [_ in never]: never;
