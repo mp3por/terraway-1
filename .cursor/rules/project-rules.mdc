@@ -1,0 +1,53 @@
+---
+alwaysApply: true
+---
+
+# Project-wide rules
+
+## After every change
+- Lint and typecheck run automatically via hooks. Review the output and fix any errors.
+- If tests exist for the changed code, run `npm run test` as well.
+
+## Do NOT
+- NEVER start the dev server yourself. Ask the user.
+- NEVER use `supabase db reset` — use `supabase migration up` instead.
+- NEVER create barrel export files (`index.ts`).
+- NEVER hardcode user-facing strings — use `next-intl` translation keys.
+- NEVER use `z.coerce.*` or Zod format validators (`.uuid()`, `.datetime()`, `.url()`). Exception: `.email()`.
+
+## Ask first
+- Adding new npm dependencies
+- Running database migrations (`supabase migration up`)
+- Creating new i18n translation namespaces
+- Deleting files or removing functionality
+
+## Import boundaries
+- `@server/*` = `src/lib/server/*` (server-only)
+- `@client/*` = `src/lib/client/*` (client-only)
+- `@shared/*` = `src/lib/shared/*` (both)
+- Server code NEVER imports from `@client/*`. Client code NEVER imports from `@server/*`.
+
+## Coding conventions
+- Files: `snake_case`. Functions: `camelCase`. Components: `PascalCase`.
+- All functions take a single `{ ... }` options object (dictionary parameters).
+- `validateWithSchemaOrThrow` as the first line of every function. Never use its return value.
+- Domain models: immutable classes (`readonly` + `Object.freeze`). Use `T | null` not `field?: T`.
+- No dependency types in app code — map at the boundary (e.g. Supabase `User` -> `AuthUser`).
+
+## i18n
+- All user-facing strings use `next-intl` translation keys.
+- Add new keys to both `en.json` and `bg.json` in `src/lib/server/i18n/messages/`.
+- Zod errors auto-translate via global error map. Only add custom messages with `validation.*` keys when the generic message is insufficient.
+
+## Documentation
+- When changes affect documented patterns, update the relevant `docs/` file.
+- New i18n namespace → update namespace list in `docs/engineering/CODING_STANDARDS_FRONT_END.md`.
+- Dependency added/removed → update `docs/engineering/TECH_STACK.md`.
+- Architecture change → update `AGENTS.md` and relevant `docs/` files.
+
+## References
+- Backend: `docs/engineering/CODING_STANDARDS_BACK_END.md`
+- Frontend: `docs/engineering/CODING_STANDARDS_FRONT_END.md`
+- Cross-cutting: `docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md`
+- Testing: `docs/engineering/TESTING_PHILOSOPHY.md`
+- Version control: `docs/engineering/VERSION_CONTROL.md`

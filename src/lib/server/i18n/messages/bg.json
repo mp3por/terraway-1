@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "title": "Foodobox",
+    "description": "Foodobox web application"
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving...",
+    "or": "or",
+    "backToHome": "Back to Home",
+    "loading": "Loading..."
+  },
+  "home": {
+    "welcome": "Welcome to Foodobox",
+    "subtitle": "Your app starts here.",
+    "goToProfile": "Go to Profile",
+    "login": "Login",
+    "register": "Register",
+    "continueAsGuest": "continue as guest"
+  },
+  "auth": {
+    "login": {
+      "title": "Login",
+      "description": "Enter your credentials to access your account",
+      "signIn": "Sign in",
+      "noAccount": "Don't have an account?",
+      "register": "Register",
+      "successToast": "Successfully logged in",
+      "errorFallback": "Failed to login",
+      "anonymousNotice": "You're currently browsing as a guest - {userId}."
+    },
+    "register": {
+      "title": "Create Your Account",
+      "description": "Add email to save your data permanently",
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "John Doe",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "creatingAccount": "Creating account...",
+      "createAccount": "Create Account",
+      "hasAccount": "Already have an account?",
+      "login": "Login",
+      "successToast": "Successfully created account",
+      "errorFallback": "Failed to create account",
+      "anonymousNotice": "You're currently browsing as a guest - {userId}."
+    },
+    "banners": {
+      "anonymous": "You're browsing as a guest. Create an account to keep access across devices.",
+      "anonymousRegister": "Register",
+      "anonymousOr": "or",
+      "anonymousLogin": "Login",
+      "verifyEmail": "Confirm your email to finish setup. Check your inbox.",
+      "setPassword": "You need to set a password to continue."
+    },
+    "fields": {
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "password": "Password",
+      "passwordPlaceholder": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+    }
+  },
+  "profile": {
+    "title": "Профил",
+    "description": "Manage your account settings",
+    "anonymous": "Anonymous",
+    "fullName": "Full Name",
+    "password": "Password",
+    "memberSince": "Member since {date}",
+    "signOut": "Sign Out",
+    "signingOut": "Signing out...",
+    "profileUpdateSuccess": "Successfully updated profile",
+    "passwordUpdateSuccess": "Successfully updated password",
+    "avatar": {
+      "alt": "Avatar",
+      "uploading": "Uploading...",
+      "changeAvatar": "Change Avatar",
+      "uploadSuccess": "Successfully uploaded avatar",
+      "uploadError": "Error uploading avatar",
+      "selectFile": "Please select a file"
+    }
+  },
+  "validation": {
+    "required": "This field is required",
+    "minLength": "This field is too short",
+    "emailInvalid": "Enter a valid email",
+    "invalidType": "Invalid input type",
+    "invalidFormat": "Invalid format",
+    "tooSmall": "Value is too small",
+    "tooBig": "Value is too big",
+    "invalid": "Invalid input",
+    "avatarNoFile": "No avatar file provided",
+    "avatarNotImage": "Please upload an image file",
+    "avatarTooLarge": "Image must be less than 2MB",
+    "avatarInvalidType": "Invalid file type. Allowed: jpg, jpeg, png, gif, webp"
+  }
+}

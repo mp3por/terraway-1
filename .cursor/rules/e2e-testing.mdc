@@ -1,0 +1,58 @@
+---
+description: E2E browser tests and API integration tests — Playwright patterns, API test patterns, test user strategy
+globs:
+  - "e2e/**/*.spec.*"
+  - "e2e/**/*.test.*"
+  - "e2e/helpers/**"
+alwaysApply: false
+---
+
+# E2E and API integration testing rules
+
+Full reference: `docs/engineering/TESTING_PHILOSOPHY.md` § E2E and API Integration Tests
+
+## Core principle
+
+E2e tests verify multi-step user journeys and real HTTP behavior. They do NOT duplicate what unit tests cover (element visibility, component structure, page rendering).
+
+## E2E browser tests (Playwright)
+
+- Test **multi-step flows**: navigate → interact → submit → verify outcome
+- Use `data-testid` and semantic selectors (`getByRole`, `getByText`)
+- Each test creates its own user via `createTestUser` and cleans up after
+- Test cases come from **Critical User Journeys** in feature files (`docs/product/features/`)
+- File location: `e2e/specs/<domain>/<journey_name>.spec.ts`
+
+### What NOT to test in e2e
+
+- Element visibility ("is this heading visible?") — component test territory
+- Single page without user interaction — component test territory
+- API response shapes without user context — API integration test territory
+
+## API integration tests (Vitest)
+
+- Make real HTTP requests against the built app on port 3001
+- Use cookie-based auth from `e2e/helpers/test_api_client.ts`
+- Assert both **HTTP response shape** AND **database state** via `e2e/helpers/test_db_client.ts`
+- Each test creates its own user and cleans up
+- Canonical template: `e2e/api/profile/get_profile.test.ts`
+- File location: `e2e/api/<domain>/<action>.test.ts`
+
+## Shared helpers
+
+| Helper | Purpose |
+|--------|---------|
+| `e2e/helpers/test_supabase_client.ts` | Admin client for test Supabase instance |
+| `e2e/helpers/test_user.ts` | Create/cleanup test users (`createTestUser`, `deleteTestUser`) |
+| `e2e/helpers/test_api_client.ts` | Authenticated HTTP client with cookie auth |
+| `e2e/helpers/test_db_client.ts` | Direct DB queries for assertions |
+
+## Infrastructure
+
+Isolated test Supabase instance (`supabase-test/`) on offset ports (+10). Start with `npm run test:supabase:start`. Shares migrations via symlink.
+
+## Running tests
+
+- API integration tests: `npm run test:api`
+- E2E browser tests: `npm run test:e2e`
+- Both require test Supabase running first

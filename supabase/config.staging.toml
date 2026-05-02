@@ -1,0 +1,26 @@
+# Staging environment overrides
+# Production-like settings for pre-release testing
+
+[auth]
+# Allow immediate login without email confirmation
+# Verification emails are still sent for users to optionally confirm
+site_url = "https://staging.foodobox.com"
+additional_redirect_urls = ["https://staging.foodobox.com"]
+# Shorter JWT for testing session handling
+jwt_expiry = 3600
+# Enforce minimum password length
+minimum_password_length = 8
+
+[auth.email]
+# Users must confirm their email
+enable_confirmations = true
+# Require confirmation on both old and new email for email changes
+double_confirm_changes = true
+# Rate limit email sending
+max_frequency = "60s"
+
+[auth.rate_limit]
+# Moderate rate limits for staging
+email_sent = 5
+sign_in_sign_ups = 50
+token_verifications = 50

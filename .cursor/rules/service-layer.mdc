@@ -1,0 +1,106 @@
+---
+description: Backend service layer patterns — business logic orchestration, params schema composition, test wiring with vi.hoisted(). For browser services, see fe-service-layer skill.
+globs:
+  - "**/services/**"
+alwaysApply: false
+---
+
+# Service Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Service Client Type Suffix, Dictionary Parameters. OpenCode skill: `.opencode/skills/service-layer/SKILL.md`.
+
+## Service scaffold
+
+Each file: params type + params schema + one exported async function.
+
+1. `validateWithSchemaOrThrow(params, schema, "Invalid parameters")` as **first line**
+2. Destructure params after validation
+3. Auth checks if needed (`userIsNotAnonymousOrThrow` / `userIsAnonymousOrThrow`)
+4. Business logic — call repositories, providers, other services
+5. Return result (domain objects)
+
+## Client suffix in name
+
+`_server_route` | `_admin` — indicates where the service is invoked, not which client it uses internally.
+
+## Canonical example
+
+`src/lib/server/services/auth/register_server_route_service.ts`
+
+## Params schema composition
+
+Compose business field validations from shared schemas; define service-specific fields inline:
+
+```typescript
+export const updateEntityServerRouteServiceParamsSchema = z.object({
+  name: entityFormDataSchema.shape.name,        // composed from shared schema
+  user: authUserSchema,                          // service-specific
+  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
+}) satisfies z.ZodType<UpdateEntityServerRouteServiceParams>;
+```
+
+## Domain updates
+
+Use `updateFrozen(base, patch)` — never mutate in place. Write model: `new EntityWrite({ ...existing, ...changes })`.
+
+## Optimistic update with rollback
+
+Read current → write optimistic → try secondary → catch: rollback + rethrow.
+
+## Test patterns
+
+### vi.hoisted() + vi.mock() wiring
+
+```typescript
+// 1. Domain fixtures BEFORE hoisted block
+const mockProfile = new Profile({ /* all fields */ });
+
+// 2. Hoist mock functions
+const { mockGetProfile, mockUpdateProfile } = vi.hoisted(() => ({
+  mockGetProfile: vi.fn(),
+  mockUpdateProfile: vi.fn().mockResolvedValue(undefined),
+}));
+
+// 3. Wire mocks
+vi.mock("@server/repositories/profile/get_profile_by_id_server_route_repository", () => ({
+  getProfileByIdServerRouteRepository: mockGetProfile,
+}));
+
+// 4. Import SUT LAST
+import { updateEntityService } from "./update_entity_service";
+```
+
+### Fake clients (never called — repos are mocked)
+
+```typescript
+const fakeRouteClient = {} as never;
+const fakeAdminClient = {} as never;
+```
+
+### AuthUser factories — provide ALL 16+ fields
+
+```typescript
+function makeNonAnonUser(): AuthUser {
+  return new AuthUser({
+    id: "real-user-1", aud: "authenticated", userMetadata: {},
+    createdAt: new Date("2024-01-01"), email: "user@test.com",
+    phone: null, role: null, updatedAt: null, confirmedAt: null,
+    emailConfirmedAt: null, phoneConfirmedAt: null, lastSignInAt: null,
+    isAnonymous: false, isSsoUser: null, identities: [{ provider: "email" }],
+    newEmail: null,
+  });
+}
+```
+
+### Call order: `callOrder: string[]` array in `beforeEach`, assert with `toEqual(["a", "b"])`.
+
+### Rollback: assert mock called N times; verify rollback args restore original values.
+
+### Required test groups
+
+- Happy path (returns expected result)
+- Delegation (calls repos/providers with correct params)
+- Auth checks (`UserMustNotBeAnonymousError` when anonymous)
+- Error propagation (repo errors bubble up)
+- Rollback (when applicable)
+- `ValidationError` on invalid params

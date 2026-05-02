@@ -1,0 +1,86 @@
+---
+description: Route layer patterns — standard and admin/cron route handlers, response interfaces, applyCookies, error handling
+globs:
+  - "**/app/api/**"
+alwaysApply: false
+---
+
+# Route Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Route Handler Pattern. OpenCode skill: `.opencode/skills/route-layer/SKILL.md`.
+
+## Canonical example
+
+`src/app/api/auth/register/route.ts`
+
+## No unit tests for routes
+
+Routes are thin HTTP boundary functions — covered by E2E tests only.
+
+## Two patterns
+
+| Pattern | Client | Auth | Cookies |
+|---------|--------|------|---------|
+| **Standard** | `createSupabaseServerRouteClientOrThrow` | Session from cookies | `applyCookies` wraps success + error |
+| **Admin/cron** | `createSupabaseAdminClientOrThrow` | `CRON_SECRET` header | No `applyCookies` |
+
+## Standard route scaffold
+
+```typescript
+export async function GET(_request: NextRequest) {
+  let routeClientResult: Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>;
+  try {
+    routeClientResult = await createSupabaseServerRouteClientOrThrow();
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    return jsonFail(err, errorToStatus(err));
+  }
+
+  const { supabase, applyCookies } = routeClientResult;
+
+  try {
+    const result = await entityController({ routeClient: supabase });
+    return applyCookies(jsonOk<GetEntityResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    return applyCookies(jsonFail(err, errorToStatus(err)));
+  }
+}
+```
+
+## Admin/cron route scaffold
+
+Validate `CRON_SECRET` before try-blocks. No `applyCookies`.
+
+```typescript
+export async function POST(request: NextRequest) {
+  const secret = getCronSecret(request);
+  const expectedSecret = process.env["CRON_SECRET"];
+  if (!expectedSecret) return jsonFail(new Error("CRON_SECRET is not configured"), 500);
+  if (!secret || secret !== expectedSecret) return jsonFail(new Error("Unauthorized"), 401);
+
+  let adminClient: SupabaseAdminClient;
+  try { adminClient = createSupabaseAdminClientOrThrow(); }
+  catch (error) { ... return jsonFail(err, errorToStatus(err)); }
+
+  try {
+    const result = await cleanupController({ adminClient });
+    return jsonOk<ResponseDataSuccess["data"]>(result);
+  } catch (error) { ... return jsonFail(err, errorToStatus(err)); }
+}
+```
+
+## Response interfaces
+
+```typescript
+export interface VerbEntityResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
+export interface VerbEntityResponseDataError extends ApiErr {}
+```
+
+## Key rules
+
+- Two try-catch blocks (client creation + controller call)
+- `applyCookies` wraps **both** success and error in standard routes
+- Convert domain → API with `entityToApi()` before `jsonOk`
+- `routeClientResult` typed as `Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>`
+- Error normalization: `error instanceof Error ? error : new Error(String(error))`

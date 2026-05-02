@@ -1,0 +1,147 @@
+---
+description: Supabase best practices and security guidelines
+globs:
+  - "**/supabase/**"
+  - "**/lib/server/supabase/**"
+  - "**/lib/client/supabase/**"
+  - "**/migrations/**"
+alwaysApply: false
+---
+
+# Supabase Development Guidelines
+
+## Security-First Approach
+
+### Row Level Security (RLS)
+- ALWAYS enable RLS on every table: `alter table X enable row level security;`
+- NEVER rely on client-side filtering for security
+- Create explicit policies for SELECT, INSERT, UPDATE, DELETE
+- Test policies by trying to access other users' data
+
+### Policy Patterns
+```sql
+-- Good: Explicit user check
+create policy "Users can only see their own data"
+  on public.my_table for select
+  using (auth.uid() = user_id);
+
+-- Bad: No policy or overly permissive
+create policy "Anyone can read" on public.my_table for select using (true);
+-- Only use this for truly public data
+```
+
+### Storage Security
+- Always use folder-based isolation: `{user_id}/filename`
+- Verify folder ownership in policies:
+```sql
+auth.uid()::text = (storage.foldername(name))[1]
+```
+
+## Code Patterns for This Project
+
+### Server Components (fetch data)
+```typescript
+import { createClient } from "@server/supabase/client_server_components";
+
+export default async function Page() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("table").select();
+  // Handle error appropriately
+}
+```
+
+### Client Components (mutations, auth)
+```typescript
+"use client";
+import { createClient } from "@client/supabase/client_browser";
+
+function Component() {
+  const supabase = createClient();
+  // Use for: auth, uploads, real-time, mutations
+}
+```
+
+### Always Handle Errors
+```typescript
+const { data, error } = await supabase.from("x").select();
+if (error) {
+  console.error("Database error:", error);
+  // Show user-friendly message, don't expose error details
+}
+```
+
+## Database Conventions
+
+### Naming
+- Tables: `snake_case`, plural (`user_profiles`, `order_items`)
+- Columns: `snake_case` (`created_at`, `user_id`)
+- Foreign keys: `{table_singular}_id` (`user_id`, `order_id`)
+
+### Required Columns
+Every table should have:
+```sql
+created_at timestamp with time zone default now() not null,
+updated_at timestamp with time zone default now() not null
+```
+
+### Soft Deletes (when appropriate)
+```sql
+deleted_at timestamp with time zone default null
+```
+
+## Migration Best Practices
+
+1. One concern per migration file
+2. Use descriptive names: `20250124_create_profiles.sql`
+3. Always include rollback comments
+4. Apply migrations with `supabase migration up` (NEVER `supabase db reset` — it deletes data)
+
+## Common Pitfalls to Avoid
+
+### ❌ Don't expose service_role key
+```typescript
+// NEVER do this in client code
+const supabase = createClient(url, SERVICE_ROLE_KEY);
+```
+
+### ❌ Don't skip RLS
+```sql
+-- NEVER leave tables without RLS in production
+alter table public.sensitive_data enable row level security;
+-- Then add appropriate policies
+```
+
+### ❌ Don't trust client data
+```typescript
+// NEVER use user-provided IDs without verification
+// Bad: 
+await supabase.from("profiles").update(data).eq("id", userProvidedId);
+
+// Good: Use auth.uid() in RLS policy to enforce ownership
+```
+
+### ❌ Don't store sensitive data unencrypted
+- Passwords: Handled by Supabase Auth (bcrypt)
+- API keys: Use Supabase Vault or environment variables
+- PII: Consider encryption at rest
+
+## Environment Variables
+
+```bash
+# Public (safe for browser)
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+
+# Server-only (NEVER expose to client)
+SUPABASE_SERVICE_ROLE_KEY=  # Only if absolutely needed
+```
+
+## Testing Checklist
+
+Before considering Supabase code complete:
+- [ ] RLS enabled on all new tables
+- [ ] Policies tested (try accessing as different/no user)
+- [ ] Errors handled gracefully
+- [ ] No service_role key in client code
+- [ ] Migrations applied with `supabase migration up` (NEVER `supabase db reset`)
+- [ ] Storage policies use folder-based isolation

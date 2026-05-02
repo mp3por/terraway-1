@@ -1,0 +1,71 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Next.js: debug client-side (New Brave Instance)",
+        "type": "chrome",
+        "request": "launch",
+        "url": "http://localhost:3000",
+        "webRoot": "${workspaceFolder}",
+        "runtimeExecutable": "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        "userDataDir": "${workspaceFolder}/.vscode/brave-profile"
+      },
+      {
+        "name": "Next.js: debug client-side (attach Brave)",
+        "type": "chrome",
+        "request": "attach",
+        "port": 9222,
+        "webRoot": "${workspaceFolder}"
+      },
+      {
+        "name": "Next.js: debug server",
+        "type": "node",
+        "request": "launch",
+        "runtimeExecutable": "node",
+        "runtimeArgs": ["--inspect"],
+        "program": "${workspaceFolder}/node_modules/next/dist/bin/next",
+        "args": ["dev"],
+        "cwd": "${workspaceFolder}",
+        "skipFiles": ["<node_internals>/**"],
+        "autoAttachChildProcesses": true,
+        "sourceMaps": true,
+        "outFiles": ["${workspaceFolder}/.next/**/*.js"],
+        "resolveSourceMapLocations": [
+          "${workspaceFolder}/**",
+          "!**/node_modules/**"
+        ]
+      },
+      {
+        "type": "node",
+        "request": "launch",
+        "name": "Debug Playwright",
+        "program": "${workspaceFolder}/node_modules/.bin/playwright",
+        "args": [
+          "test",
+          "--config", 
+          "e2e/playwright.debug.config.ts",
+          "--debug=inspector",
+          "${input:testFile}",
+        ],
+        "envFile": "${workspaceFolder}/.env.test.local",
+        "console": "integratedTerminal"
+      }
+    ],
+    "inputs": [
+      {
+        "id": "testFile",
+        "type": "promptString",
+        "description": "Test file to run (e.g. e2e/specs/auth/logout.spec.ts)",
+        "default": "e2e/specs/auth/logout.spec.ts"
+      }
+    ],
+    "compounds": [
+      {
+        "name": "Next.js: debug full stack",
+        "configurations": [
+          "Next.js: debug server",
+          "Next.js: debug client-side (attach Brave)"
+        ]
+      }
+    ]
+  }

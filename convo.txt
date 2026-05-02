@@ -1,0 +1,519 @@
+Conversation: PRD Restructuring Discussion
+Date: 2026-04-01
+===========================================
+
+USER:
+I am at the stage where i need to improve working with the product requirements document. I have drafted the first version but i need to iterate over it. I think a good way of doing this is breaking the prd into functionalities so that each i can easily iterate over each functionality and link to plans where parts of it are implemented or decision logs when changes are introduced. What do you think about that?
+
+---
+
+ASSISTANT:
+
+## Analysis
+
+The user's instinct is solid. The current state:
+
+1. A monolithic PRD (499 lines, 17 sections) — comprehensive but hard to iterate on individual pieces
+2. A roadmap that breaks things into version specs (v1.0-auth, v1.0-marketplace, etc.)
+3. One version spec (v1.0-auth.md) that references back to PRD sections
+4. A decision log and decision template
+
+The friction: the PRD is the source of truth for "what the product does," but it's organized by concept (payments, ordering, reviews), not by iterability. When you want to refine "how ordering works," you have to mentally cross-reference §4 (Marketplace Structure), §6 (Availability), §7 (Ordering), §8 (Payments), and §9 (Completion). Changes ripple across sections and it's hard to track what's been refined vs. what's still a rough first draft.
+
+---
+
+## Three Approaches Considered
+
+### Approach 1: Split PRD into Functionality Documents (what user proposed)
+
+Break prd.md into separate files per functionality area, e.g.:
+
+  docs/product/features/
+    auth.md
+    marketplace-browsing.md
+    ordering-checkout.md
+    payments-refunds.md
+    order-completion.md
+    vouchers.md
+    reviews.md
+    notifications.md
+    merchant-onboarding.md
+    ...
+
+Each feature file would contain:
+- The requirements (what's currently in the PRD sections)
+- A maturity/status indicator (e.g., rough draft, refined, stable)
+- Links to related specs, plans, and decisions
+
+The prd.md becomes a thin index that links to feature docs and covers only cross-cutting product rules (vision, platforms, roles, non-goals).
+
+Pros:
+- Each feature is independently iterable — you can refine "ordering" without touching "reviews"
+- Natural linking: specs/v1.0-auth.md links to features/auth.md, plans link to features
+- Easier to track maturity — some features are well-thought-out, others are rough sketches
+- Cleaner diffs in version control — changes are scoped to one feature file
+- Decision log entries can link to the specific feature they affect
+
+Cons:
+- Cross-cutting concerns (e.g., "basket is single-store" touches browsing, ordering, and checkout) need to live somewhere — either duplicated or in a "rules" section
+- More files to manage
+- Risk of drift between features if shared rules aren't centralized
+
+---
+
+### Approach 2: Keep monolithic PRD but add a maturity/status overlay
+
+Keep prd.md as-is but add metadata to each section and maintain a separate feature index file that tracks status and links.
+
+Pros:
+- Minimal structural change — low effort
+- Single file is easy to share with stakeholders
+- Cross-cutting concerns stay naturally co-located
+
+Cons:
+- Doesn't solve the iterability problem — you still edit a 500+ line file
+- Sections will grow significantly as you refine them
+- Git diffs remain noisy — any refinement touches a large shared file
+
+---
+
+### Approach 3: Hybrid — Thin PRD + Feature Docs (recommended)
+
+Keep prd.md as a concise product overview that covers:
+- Vision, platforms, localization (§1-2) — stays
+- User roles and their high-level capabilities (§3) — stays, but slim
+- Cross-cutting business rules (single-store basket, min 40% discount, pricing model, multi-currency) — stays
+- Non-goals (§17) — stays
+
+Then extract each functionality area into its own document under docs/product/features/:
+
+  docs/product/
+    prd.md                          # Thin overview + cross-cutting rules + role summary
+    roadmap.md                      # Unchanged
+    features/                       # NEW — one file per functionality area
+      auth.md                       # From §3 (auth-specific parts)
+      store-discovery.md            # From §5
+      product-availability.md       # From §6
+      ordering.md                   # From §7
+      payments.md                   # From §8
+      order-completion.md           # From §9
+      vouchers.md                   # From §10
+      favorites-notifications.md    # From §11
+      buyer-impact.md               # From §12
+      reviews.md                    # From §13
+      merchant-onboarding.md        # From §14
+      audit-logging.md              # From §16
+    specs/                          # Unchanged — version specs reference features
+    decisions/                      # Unchanged — decisions link to features
+    log.md                          # Unchanged
+    changelog.md                    # Unchanged
+
+Each feature file gets a standard header:
+
+  # Ordering & Checkout
+
+  **Maturity**: rough-draft | refined | stable
+  **PRD origin**: §7
+  **Related features**: [Payments](./payments.md), [Product Availability](./product-availability.md), [Order Completion](./order-completion.md)
+
+  ## Specs & Plans
+  - [v1.0-ordering](../specs/v1.0-ordering.md) — *not started*
+
+  ## Decisions
+  - *None yet*
+
+  ---
+
+  ## Requirements
+  (the actual content, moved from PRD §7)
+
+Pros:
+- Best of both worlds — PRD stays as the "elevator pitch" / overview, features are deeply iterable
+- Cross-cutting rules live in prd.md (single-store basket, pricing model, etc.) — no duplication
+- Each feature file is self-contained with links to specs, plans, and decisions
+- The prd.md links to feature files, so anyone can start at the overview and drill down
+- Aligns with existing spec structure — specs/v1.0-auth.md already references PRD sections; it would instead reference features/auth.md
+- Aligns with the product-docs skill's /product breakdown workflow
+- Natural git workflow — refining ordering means one file changes
+
+Cons:
+- One-time restructuring effort (moving content from PRD to feature files)
+- Need to decide where boundary cases go (e.g., "basket is single-store" — is that ordering? browsing? a cross-cutting rule in PRD?)
+
+---
+
+## Recommendation: Approach 3 (Hybrid)
+
+Reasons:
+
+1. The PRD is already naturally segmented — sections 5-16 map cleanly to independent feature areas. The extraction is mostly cut-and-paste with added metadata.
+
+2. Version specs already work this way — v1.0-auth.md references PRD §3 and does a gap analysis. If features/auth.md existed, that spec would link to it directly, creating a cleaner chain: feature doc → version spec → implementation plan.
+
+3. The iteration pattern is clear: refine a feature doc, then when it's "refined" or "stable," create a version spec that scopes what to build, then a plan that says how. Decisions log tracks any pivots along the way.
+
+4. Cross-cutting rules need a home — things like "minimum 40% discount," "pickup-only," "single-store basket," and "multi-currency" affect multiple features. Keeping them in the slim PRD avoids duplication and gives features a canonical place to link to.
+
+---
+
+## Open Question
+
+How to handle the boundary between "marketplace structure" (§4) and "store discovery" (§5)?
+
+§4 has rules like "basket is single-store" and "minimum discount 40%" that feel more like cross-cutting business rules than a standalone feature. Suggestion:
+- Keep §4 content in prd.md as "Business Rules" (they're cross-cutting constraints)
+- Extract §5 as features/store-discovery.md
+
+---
+
+## Proposed Next Step
+
+If Approach 3 is chosen, create a restructuring plan that:
+1. Defines the feature file template
+2. Lists each feature extraction (PRD section → feature file)
+3. Decides what stays in the slim PRD
+4. Updates AGENTS.md and product-docs skill to reflect the new structure
+
+---
+
+USER:
+
+For me more natural split is:
+
+PRD.md - elevator pitch with references
+auth_feature - authentication flow
+payment_feature - payment flows, vouchers, currencies
+marketplace_feature - product, basket and orders
+authorization_feature - users, back-office, merchant-managers, store-manager, admins
+localization_feature - multi language support
+notification_feature - transactional emails, mobile notifications
+favourites_feature - favourite store, favourite product
+loyalty_feature - loyalty games
+ratings_feature - store rating, product rating
+audit_feature - logging
+accounting_feature - accounting reports, invoices, etc
+referral_feature - referrals, etc
+user_facing_app - everything about how the user interacts with the system
+merchant_facing_app - everything about how the merchant interacts with the system
+backoffice_facing_app - everything about how the backoffice interacts with the system
+
+---
+
+ASSISTANT:
+
+## What's Good About This Split
+
+1. Separating the "what" from the "who" — Having feature docs for capabilities (auth, payments, marketplace) AND separate docs for each user-facing experience (user_facing_app, merchant_facing_app, backoffice_facing_app) is smart. The PRD currently mixes "what the system does" with "how each role interacts with it." Splitting those apart means you can refine the ordering logic independently from the buyer's checkout UX.
+
+2. Authorization as its own feature — Great call. The current PRD buries role definitions inside §3 (User Roles) but authorization (who can do what, role hierarchy, permissions) is genuinely its own domain. Especially with merchant admin → store manager delegation, and back office roles with different access levels.
+
+3. Accounting as a separate feature — The PRD doesn't even have this yet, but carving out space for it is smart. Reports, invoices, and financial reconciliation are their own domain.
+
+4. Referral as its own feature — Currently a non-goal (§17), but having the placeholder means when it eventually becomes a goal, it has a home.
+
+## Pushback and Questions
+
+### Payment feature — is "vouchers" really a payment concern?
+
+Vouchers grouped with payments and currencies. The argument: vouchers reduce the payment amount. But from a product perspective vouchers are closer to promotions/marketing — they have targeting rules (buyer-specific, store restrictions), lifecycle (start/end dates, reusable), and business logic quite different from Stripe integration and refund flows.
+
+Two options:
+1. Keep vouchers in payments — simpler, fewer files, checkout is where vouchers are applied
+2. Split vouchers into their own feature — cleaner separation, vouchers can evolve independently
+
+Lean: vouchers probably start in payments for now, but be ready to split them out if they grow complex.
+
+### Marketplace feature — doing a LOT of heavy lifting
+
+"Product, basket and orders" in one feature covers:
+- §4 Marketplace Structure (business rules)
+- §5 Store Discovery & Browsing (filters, sorting, map/list views)
+- §6 Product Availability & Pickup Logic (schedules, quantities, sold out)
+- §7 Ordering & Checkout (basket, order creation, checkout flow)
+- §9 Order Completion (auto-complete, manual complete, completion modes, PINs)
+
+That's 5 PRD sections and the most complex area of the product. Could easily become 200+ lines and reproduce the same iterability problem.
+
+Alternative suggestion:
+- marketplace_feature — Store/product structure, discovery, browsing, availability (the "catalog" side)
+- ordering_feature — Basket, checkout, order lifecycle, completion (the "transaction" side)
+
+The split point is clean: marketplace is about finding and viewing things; ordering is about buying and fulfilling them.
+
+### The three "app" features — what goes in them?
+
+Need to clarify intent. Are these:
+(a) UX/UI specs — screen layouts, navigation flows, interaction patterns per role?
+(b) Role-specific behavior aggregations — pulling together "here's everything the buyer can do" from the various feature docs?
+(c) Platform specs — web app vs. mobile wrapper, responsive breakpoints, merchant desktop portal?
+
+If (a) or (c), great — they describe the experience holistically per audience. If (b), risk of duplication with the feature docs.
+
+### Localization feature — is it big enough for its own file?
+
+Current i18n story is well-defined: two locales (BG, EN), URL-based routing, next-intl. The PRD content for this is literally 4 lines (§2 Localization). Unless future growth is expected (more locales, RTL support, locale-specific business rules), it might be better as a section in prd.md under cross-cutting concerns.
+
+Counter-argument: if locale-specific pricing, payment methods, or content policies are planned, then yes, it deserves its own file.
+
+## Suggested Refinement
+
+| Feature file | Content | Notes |
+|---|---|---|
+| prd.md | Vision, platforms, cross-cutting business rules, non-goals | Thin overview with links |
+| auth_feature.md | Authentication flows (register, login, OAuth, anonymous merge, password reset, email verification) | Clean, well-scoped |
+| authorization_feature.md | Roles, permissions, role hierarchy (buyer, merchant admin, store manager, back office roles) | Great separation from auth |
+| marketplace_feature.md | Store/product structure, discovery, browsing, availability, filters, sorting | The "catalog" side |
+| ordering_feature.md | Basket, checkout, order lifecycle, order completion | The "transaction" side |
+| payment_feature.md | Stripe integration, payment methods, capture, refunds, cancellations, vouchers, multi-currency | Vouchers here for now |
+| notification_feature.md | Transactional emails, push notifications, notification channels, opt-in/out | Clear domain |
+| favourites_feature.md | Favourite stores, favourite products, availability notifications | Small but distinct |
+| loyalty_feature.md | Impact stats, loyalty progress, gamification | Currently visual-only |
+| ratings_feature.md | Reviews, ratings, moderation, merchant replies | Clear domain |
+| audit_feature.md | Mutation logging, audit trail | Clear domain |
+| accounting_feature.md | Reports, invoices, financial reconciliation | Not in PRD yet — placeholder |
+| referral_feature.md | Referral program | Currently a non-goal — placeholder |
+| user_facing_app.md | Buyer experience: screens, flows, navigation, mobile wrapper | UX-centric |
+| merchant_facing_app.md | Merchant portal: dashboard, store/product management UX | UX-centric |
+| backoffice_facing_app.md | Admin portal: configuration, moderation, support UX | UX-centric |
+| localization_feature.md | Multi-language support, locale routing | Keep if future growth expected |
+
+Main change from user's list: split marketplace_feature into marketplace_feature + ordering_feature.
+
+## Three Questions to Decide Before Moving Forward
+
+1. Marketplace: one file or two? (marketplace + ordering split, or keep as one)
+2. The three app files: UX specs or role behavior aggregations? (determines what content goes in them)
+3. Localization: own file or stays in prd.md? (depends on future growth expectations)
+
+---
+
+USER:
+
+1. Marketplace - let's split it
+2. The three app files -> i imagine UI/UX and platform specs. We can reference other features like authorization_feature for context, but mainly user flows will be here - ability to see products, ability to search, ability to filter, ability to create a basket, ability to pay, ability to create an order, mobile friendly, etc
+3. Let's keep it as it's own file. It might not be big, but it is a business requirement after all
+
+---
+
+ASSISTANT:
+
+## All Three Decisions Confirmed
+
+1. Marketplace splits into marketplace_feature (catalog side) + ordering_feature (transaction side)
+2. App files are UX/UI + platform specs. User flows with references to feature files for business logic context. Pattern: "ability to see products, ability to search..." etc. No duplication of business rules.
+3. Localization keeps its own file — it's a business requirement regardless of current size.
+
+## Final Feature Structure (Agreed)
+
+17 files total:
+
+| Feature file | Content |
+|---|---|
+| prd.md | Vision, platforms, cross-cutting business rules (min 40% discount, pickup-only, single-store basket, pricing model), non-goals. Links to all feature files. |
+| auth_feature.md | Authentication flows — register, login, OAuth, anonymous sign-in, merge, password reset, email verification |
+| authorization_feature.md | Roles, permissions, role hierarchy — buyer, merchant admin, store manager, back office admin, merchant support, customer support |
+| marketplace_feature.md | Store/product catalog — store structure, product model, discovery, browsing, filters, sorting, display modes, availability & pickup logic |
+| ordering_feature.md | Basket, checkout flow, order creation, order lifecycle, order completion (auto + manual), completion modes, PINs |
+| payment_feature.md | Stripe integration, payment methods, capture, refunds, cancellations, vouchers, multi-currency |
+| notification_feature.md | Transactional emails, push notifications, Viber, channels, opt-in/out, mandatory vs marketing |
+| favourites_feature.md | Favourite stores, favourite products, availability-triggered notifications |
+| loyalty_feature.md | Impact stats (money saved, food saved, CO2), loyalty progress, gamification |
+| ratings_feature.md | Reviews, ratings, moderation, merchant replies, approval workflow |
+| audit_feature.md | Mutation logging, audit trail, SYSTEM actor |
+| accounting_feature.md | Reports, invoices, financial reconciliation (placeholder — not in PRD yet) |
+| referral_feature.md | Referral program (placeholder — currently a non-goal) |
+| localization_feature.md | Multi-language support, supported locales, locale routing, font/charset requirements |
+| user_facing_app.md | Buyer UX — screens, navigation, user flows (browse → search → filter → basket → pay → order), mobile wrapper, responsive, platform specs |
+| merchant_facing_app.md | Merchant portal UX — dashboard, store/product management, order management, reports, desktop web platform |
+| backoffice_facing_app.md | Back office portal UX — configuration, moderation, merchant activation, support tools, desktop web platform |
+
+## App File Referencing Pattern
+
+App files describe the experience, referencing feature files for underlying logic. Example:
+
+"Search & Filter flow: The buyer can search stores by name and apply filters (food type, diet type, allergens, pickup time, availability). See marketplace_feature for filter definitions and sorting rules."
+
+Keeps app files focused on what the user sees and does without duplicating business rules.
+
+## Proposed Feature File Template
+
+For feature files:
+
+  # Feature Name
+  **Maturity**: rough-draft | refined | stable
+  **Last updated**: YYYY-MM-DD
+
+  ## Related Features
+  - [Feature Name](./feature_file.md) — brief note on relationship
+
+  ## Specs & Plans
+  - [v1.0-auth](../specs/v1.0-auth.md) — Status: draft
+
+  ## Decisions
+  - YYYY-MM-DD — Decision summary — [link]
+
+  ---
+
+  ## Requirements
+  (the actual product requirements content)
+
+For app files:
+
+  # App Name
+  **Maturity**: rough-draft | refined | stable
+  **Last updated**: YYYY-MM-DD
+  **Platforms**: Web, Mobile (wrapper)
+
+  ## Referenced Features
+  - [auth_feature](./auth_feature.md)
+  - [marketplace_feature](./marketplace_feature.md)
+
+  ## Specs & Plans
+  ## Decisions
+
+  ---
+
+  ## User Flows
+  (screen-by-screen or flow-by-flow description)
+
+  ## Platform Requirements
+  (responsive, mobile wrapper, browser support, etc.)
+
+## Open Questions on Template
+
+1. Maturity levels — rough-draft → refined → stable — right stages?
+2. Decisions inline vs. just in the log? — suggestion: brief summary line in feature file linking to log.md or decisions/
+3. Anything else for the template? — e.g., "Open Questions" section?
+
+## Proposed Next Step
+
+Agree on template, then switch to plan agent to create the restructuring plan.
+
+---
+
+USER:
+
+Let's create a plan for implementing this structure.
+
+---
+
+A:
+
+## Clarifying Questions Asked
+
+1. Open Questions section in template? -> User: Yes, add it
+2. Update v1.0-auth.md references? -> User: Yes, update references
+3. Initial maturity levels? -> User: All rough-draft
+
+## Plan: PRD Restructuring — Modular Feature Documentation
+
+Spec: none (documentation restructuring, not feature implementation)
+Scope: Documentation only — no code changes
+Affects: docs/product/, AGENTS.md, .opencode/skills/product-docs/SKILL.md, .opencode/commands/product.md, .opencode/commands/plan.md, .opencode/agents/ask.md, docs/product/specs/v1.0-auth.md
+
+Summary: Restructure monolithic PRD into thin overview + 16 modular feature files. Each feature file is independently iterable with maturity tracking, links to specs/plans/decisions, and Open Questions section. Update all AI tooling that references prd.md.
+
+### 24 Files to create/modify:
+
+Creates: 
+- docs/product/features/ (directory)
+- 13 feature files: auth, authorization, marketplace, ordering, payment, notification, favourites, loyalty, ratings, audit, accounting (placeholder), referral (placeholder), localization
+- 3 app files: user_facing_app, merchant_facing_app, backoffice_facing_app
+
+Modifies:
+- docs/product/prd.md (slim down to overview + business rules + feature index)
+- docs/product/specs/v1.0-auth.md (update PRD section references to feature file links)
+- AGENTS.md (update product docs table)
+- .opencode/skills/product-docs/SKILL.md (add feature file template, update doc structure)
+- .opencode/commands/product.md (reference feature files in context loading)
+- .opencode/commands/plan.md (reference feature files instead of monolithic PRD)
+- .opencode/agents/ask.md (reference feature files)
+- docs/product/log.md (add restructuring entry)
+
+### 20 Steps:
+
+Step 1: Create feature directory and define templates
+Step 2: Slim down prd.md to overview + cross-cutting rules + feature index
+Step 3: Create auth_feature.md (from PRD §3 auth parts)
+Step 4: Create authorization_feature.md (from PRD §3 role parts)
+Step 5: Create marketplace_feature.md (from PRD §5, §6)
+Step 6: Create ordering_feature.md (from PRD §7, §9)
+Step 7: Create payment_feature.md (from PRD §8, §10)
+Step 8: Create notification_feature.md (from PRD §11 notification parts)
+Step 9: Create favourites_feature.md (from PRD §11 favourites parts)
+Step 10: Create loyalty_feature.md (from PRD §12)
+Step 11: Create ratings_feature.md (from PRD §13)
+Step 12: Create audit_feature.md (from PRD §16)
+Step 13: Create placeholder files (accounting, referral, localization)
+Step 14: Create app files (user_facing_app, merchant_facing_app, backoffice_facing_app)
+Step 15: Update v1.0-auth.md references
+Step 16: Update AGENTS.md
+Step 17: Update product-docs skill
+Step 18: Update AI commands (product, plan, ask)
+Step 19: Update product decision log
+Step 20: Verify completeness
+
+### Content Mapping:
+
+§1 Product Vision + Pricing Model -> stays in prd.md
+§2 Platforms -> stays in prd.md + localization_feature.md + referenced in app files
+§3 User Roles — Buyer -> auth_feature.md (anonymous, email verification, GDPR) + authorization_feature.md (capabilities)
+§3 User Roles — Merchant Admin -> authorization_feature.md
+§3 User Roles — Store Manager -> authorization_feature.md
+§3 User Roles — Back Office -> authorization_feature.md
+§4 Marketplace Structure -> stays in prd.md as "Business Rules"
+§5 Store Discovery & Browsing -> marketplace_feature.md
+§6 Product Availability & Pickup Logic -> marketplace_feature.md
+§7 Ordering & Checkout -> ordering_feature.md
+§8 Payments, Refunds & Cancellations -> payment_feature.md
+§9 Order Completion -> ordering_feature.md
+§10 Vouchers & Promotions -> payment_feature.md
+§11 Favorites -> favourites_feature.md
+§11 Notifications -> notification_feature.md
+§12 Buyer Impact & Loyalty -> loyalty_feature.md
+§13 Reviews, Ratings & Trust -> ratings_feature.md
+§14 Merchant Onboarding -> merchant_facing_app.md
+§15 Multi-Currency -> stays in prd.md as "Business Rules"
+§16 Audit Logging -> audit_feature.md
+§17 Non-Goals -> stays in prd.md
+
+Status: Plan presented to user, awaiting approval before saving as plan file.
+
+---
+
+## Execution Session 2 (continued from previous sessions)
+Date: 2026-04-01
+
+### Context
+
+Steps 1-14 were completed in earlier sessions. Steps 15-16 were also completed but the plan file wasn't updated to reflect their done status. Step 17 was partially complete — the Documentation Structure table in the product-docs skill was updated, but the feature file template, app file template, and Feature File Conventions section were not added.
+
+### Work Done
+
+**Step 15-16 (plan file fix)**: Updated plan file statuses from `pending` to `done` for Steps 15 and 16.
+
+**Step 17 (product-docs skill — completed)**: Added to `.opencode/skills/product-docs/SKILL.md`:
+- Feature file template (with Maturity, Related Features, Specs & Plans, Decisions, Open Questions, Requirements sections)
+- App file template (with Platforms, Referenced Features, User Flows, Platform Requirements sections)
+- "Feature File Conventions" section covering: maturity levels (rough-draft → refined → stable), Open Questions vs Decisions guidance, app files vs feature files distinction, file naming conventions
+
+**Step 18 (AI commands — completed)**: Updated three files:
+- `.opencode/commands/product.md` — Added `feature` action to Available Actions table, updated context loading to reference `docs/product/features/`, changed prd.md description from "Master requirements" to "Product overview and feature index", added `feature` action workflow section
+- `.opencode/commands/plan.md` — Updated "Always also read" to include `docs/product/features/` alongside prd.md
+- `.opencode/agents/ask.md` — Changed product reference from just prd.md to "prd.md for product overview and features/ for detailed feature requirements"
+
+**Step 19 (decision log — completed)**: Added restructuring entry to `docs/product/log.md` with date 2026-04-01, describing the split from monolithic PRD to 16 modular feature files, linking to the restructuring plan.
+
+**Step 20 (verification — completed)**: All checks passed:
+- 16 files in docs/product/features/
+- prd.md links all 16 files
+- Zero "PRD §" references in v1.0-auth.md
+- AGENTS.md references features/
+- product-docs skill references features/
+- product.md has feature action + context loading
+- plan.md references features/
+- ask.md references features/
+
+### Status
+
+All 20 steps of the PRD restructuring plan are now **done**. The plan is fully complete.

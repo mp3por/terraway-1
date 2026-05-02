@@ -1,0 +1,118 @@
+---
+description: Domain modeling patterns — immutable classes, read/write/API models, row/shape schemas, mappers, and test templates
+globs:
+  - "**/shared/domain/**"
+alwaysApply: false
+---
+
+# Domain Modeling
+
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Domain Model Definition, Domain Write Model Conventions, API Models. OpenCode skill: `.opencode/skills/domain-modeling/SKILL.md`.
+
+## Read model (`<entity>.ts`)
+
+Six exports in order:
+
+1. **Row schema** — `z.object({...}) satisfies z.ZodType<Tables<"table">>` (snake_case, may use `.optional()`)
+2. **Shape interface** — camelCase, `T | null` (never `field?: T`), `readonly T[]` for arrays
+3. **Shape schema** — `z.object({...}) satisfies z.ZodType<EntityShape>` (`.nullable()` not `.optional()`, `z.date()` for dates)
+4. **Immutable class** — `implements EntityShape`, `readonly` props, no methods. Constructor: `validateWithSchemaOrThrow` → assign → `Object.freeze(this)`
+5. **Instance schema** — `z.instanceof(Entity)` for boundary validation
+6. **Mapper** — `entityFromDatabase(row)`: validate row → transform → `new Entity(shape)`
+
+## Write model (`<entity>_write.ts`)
+
+- Derives from read model's shape schema via Zod composition (`.partial({ id: true })`)
+- Immutable class like read model
+- Mapper: `entityWriteToDatabase(write)` → `TablesUpdate`/`TablesInsert`
+
+## API model (`<entity>_api.ts`)
+
+- `EntityApi = TO_JSON<EntityShape>` (dates become strings)
+- `entityApiSchema` with `z.string()` for date fields
+- `entityToApi(entity)` — domain → API (dates `.toISOString()`)
+- `entityFromApi(data)` — validate unknown → parse dates → `new Entity(shape)`
+
+## Key rules
+
+- **`readonly` + `Object.freeze`** on all domain classes
+- **`T | null`** not `field?: T` (exception: `AuthUserWrite`)
+- **Arrays**: `readonly T[]`, default `[]` in mappers (`row.field ?? []`)
+- **Dates**: `Date` in domain, ISO strings at DB and HTTP boundaries
+- **Mappers are standalone functions**, not class methods
+- **`validateWithSchemaOrThrow`** in constructors and mappers — never use return value
+- **Row schema `satisfies z.ZodType<Tables<"table">>`** to catch DB schema drift
+
+## Canonical examples
+
+- **Read model**: `src/lib/shared/domain/profile/profile.ts`
+- **Write model**: `src/lib/shared/domain/profile/profile_write.ts`
+- **API model**: `src/lib/shared/domain/profile/profile_api.ts`
+
+## Test patterns
+
+### Read model tests — no mocking, pure unit tests
+
+```typescript
+const fullShape: EntityShape = { /* all fields populated */ };
+const minimalShape: EntityShape = { /* all nullable/optional fields null */ };
+const fullRow = { /* all DB columns, snake_case, dates as strings */ };
+const minimalRow = { /* nullable columns null */ };
+
+// Class construction
+it("constructs valid instance with all fields", () => { ... });
+it("constructs valid instance with nullable fields null", () => { ... });
+it("freezes the instance", () => { expect(Object.isFrozen(e)).toBe(true); });
+it("throws ValidationError for missing fields", () => { ... });
+it("throws ValidationError for wrong types", () => { ... });
+
+// Instance schema
+it("validates real instance", () => { expect(schema.safeParse(e).success).toBe(true); });
+it("rejects plain object", () => { expect(schema.safeParse(shape).success).toBe(false); });
+
+// Mapper
+it("converts full DB row to entity with Date objects", () => { ... });
+it("converts minimal DB row, nullable fields null", () => { ... });
+it("throws ValidationError for invalid row", () => { ... });
+it("returns frozen instance", () => { ... });
+```
+
+### Write model tests
+
+```typescript
+it("constructs with id", () => { ... });
+it("constructs without id (id undefined)", () => { ... });
+it("freezes the instance", () => { ... });
+it("throws ValidationError for wrong types", () => { ... });
+it("throws ValidationError for missing required fields", () => { ... });
+
+// Instance schema
+it("validates real instance", () => { ... });
+it("rejects plain object", () => { ... });
+
+// Mapper
+it("converts camelCase to snake_case, Date to ISO string", () => { ... });
+it("handles null values", () => { ... });
+it("does not include id in output", () => { ... });
+```
+
+### API model tests
+
+```typescript
+// entityToApi
+it("converts all Date fields to ISO strings", () => { ... });
+it("converts nullable Date fields to null when null", () => { ... });
+
+// entityFromApi
+it("validates and converts API data to entity with Dates", () => { ... });
+it("handles null date fields", () => { ... });
+it("throws ValidationError for invalid data", () => { ... });
+
+// Roundtrip
+it("domain → API → domain preserves all values", () => {
+  const original = new Entity(fullShape);
+  const restored = entityFromApi(entityToApi(original));
+  // assert all fields match
+});
+it("roundtrip preserves null values", () => { ... });
+```

@@ -1,0 +1,29 @@
+# Production environment overrides
+# Strict security settings for production
+
+[auth]
+# Allow immediate login without email confirmation
+# Verification emails are still sent for users to optionally confirm
+site_url = "https://prod.foodobox.com"
+additional_redirect_urls = ["https://prod.foodobox.com"]
+# Standard JWT expiry (1 hour)
+jwt_expiry = 3600
+# Enforce strong password requirements
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+# Users must confirm their email
+enable_confirmations = true
+# Require confirmation on both old and new email for email changes
+double_confirm_changes = true
+# Require recent auth to change password (security measure)
+secure_password_change = true
+# Strict rate limit on email sending (prevent abuse)
+max_frequency = "60s"
+
+[auth.rate_limit]
+# Strict rate limits for production (prevent abuse)
+email_sent = 3
+sign_in_sign_ups = 30
+token_verifications = 30

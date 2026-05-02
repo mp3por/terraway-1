@@ -1,0 +1,28 @@
+# Dot files and folders
+.*
+
+# MD files
+*.md
+
+# config files
+opencode.json
+components.json
+
+# shadcn files
+src/components/ui/**
+
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs
+.next/
+dist/
+build/
+
+# Generated files
+*.min.js
+*.min.css
+
+# Cache
+.cache/

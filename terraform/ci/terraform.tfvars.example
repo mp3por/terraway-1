@@ -1,0 +1,2 @@
+aws_region  = "eu-central-1"
+aws_profile = "FB2021_administrator"

@@ -1,0 +1,88 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # ============================================
+        # Pull and validate environment variables from SSM Parameter Store.
+        #
+        # ENV_NAME is set as an Amplify app-level env var via Terraform
+        # (see terraform/<env>/amplify.tf). All secrets live under:
+        #   /foodobox-api-web-2/$ENV_NAME/<NAME>
+        #
+        # Each `commands:` entry runs in a fresh shell, so we persist
+        # exports to $BASH_ENV which the build phase will source.
+        # ============================================
+        - |
+          set -euo pipefail
+
+          if [ -z "${ENV_NAME:-}" ]; then
+            echo "::error::ENV_NAME is not set on the Amplify app." >&2
+            echo "Fix: set the ENV_NAME environment variable on the Amplify app via Terraform (terraform/<env>/amplify.tf -> aws_amplify_app.this.environment_variables)." >&2
+            exit 1
+          fi
+          echo "Using environment: $ENV_NAME"
+
+          PARAM_NAMES=(
+            NEXT_PUBLIC_APP_URL
+            NEXT_PUBLIC_SUPABASE_URL
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+            SUPABASE_SERVICE_ROLE_KEY
+            CRON_SECRET
+          )
+
+          # Build the fully-qualified SSM names array.
+          FULL_NAMES=()
+          for name in "${PARAM_NAMES[@]}"; do
+            FULL_NAMES+=("/foodobox-api-web-2/$ENV_NAME/$name")
+          done
+
+          echo "Fetching ${#FULL_NAMES[@]} SSM parameters in a single call..."
+          RESPONSE=$(aws ssm get-parameters \
+            --names "${FULL_NAMES[@]}" \
+            --with-decryption \
+            --output json)
+
+          # Report all missing parameters at once so the operator can fix
+          # them in Terraform in one pass.
+          INVALID=$(echo "$RESPONSE" | jq -r '.InvalidParameters[]?')
+          if [ -n "$INVALID" ]; then
+            echo "::error::Missing SSM parameters for environment '$ENV_NAME':" >&2
+            echo "$INVALID" | sed 's/^/  - /' >&2
+            echo "" >&2
+            echo "Fix: add the missing parameters in terraform/$ENV_NAME/terraform.tfvars and run 'terraform apply' from terraform/$ENV_NAME/." >&2
+            exit 1
+          fi
+
+          # Verify no parameter exists with an empty value.
+          EMPTY=$(echo "$RESPONSE" | jq -r '.Parameters[] | select(.Value == "") | .Name')
+          if [ -n "$EMPTY" ]; then
+            echo "::error::SSM parameters exist but are empty for environment '$ENV_NAME':" >&2
+            echo "$EMPTY" | sed 's/^/  - /' >&2
+            echo "" >&2
+            echo "Fix: set non-empty values in terraform/$ENV_NAME/terraform.tfvars and run 'terraform apply'." >&2
+            exit 1
+          fi
+
+          # Persist each parameter as an env var to $BASH_ENV so that
+          # subsequent `commands:` entries (and the build phase) inherit them.
+          for name in "${PARAM_NAMES[@]}"; do
+            full="/foodobox-api-web-2/$ENV_NAME/$name"
+            value=$(echo "$RESPONSE" | jq -r --arg n "$full" '.Parameters[] | select(.Name == $n) | .Value')
+            # Use printf %q to safely quote the value for shell sourcing.
+            printf 'export %s=%q\n' "$name" "$value" >> "$BASH_ENV"
+          done
+
+          echo "✓ All ${#PARAM_NAMES[@]} required SSM parameters present and non-empty"
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - .next/cache/**/*
+      - node_modules/**/*

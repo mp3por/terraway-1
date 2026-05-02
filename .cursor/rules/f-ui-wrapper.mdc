@@ -1,0 +1,63 @@
+---
+description: F_UI wrapper patterns — testid prop, variant forwarding, cn() usage, forwardRef, test templates with mocked base components
+globs:
+  - "**/f_ui/**"
+alwaysApply: false
+---
+
+# F_UI Wrapper Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md` § Cross-component styling. OpenCode skill: `.opencode/skills/f-ui-wrapper/SKILL.md`.
+
+## Wrapper scaffold
+
+Each wrapper: `"use client"`, wraps one base from `src/components/ui/`, named function expression.
+
+1. **`testid: string` required** — maps to `data-testid` on root element
+2. **`cn()` for every className** — even single-class props
+3. **No `asChild`** — use `variant` props with `buttonVariants` instead
+4. **Conditional render** — `{prop != null && <Component>}`, not bare `&&`
+5. **Import base as aliased** — `import { Card as BaseCard }`
+
+## Three patterns
+
+**Simple** (FCard): structured props → base component, conditional optional sections.
+
+**Interactive** (FButton): `VariantProps` forwarding, loading state (disabled + spinner), rest props spread.
+
+**Ref-forwarding** (FInputFile): `React.forwardRef` + `useImperativeHandle`, hidden input + trigger button, `displayName`.
+
+## Canonical examples
+
+- `src/components/f_ui/f_card.tsx` — Simple wrapper
+- `src/components/f_ui/f_button.tsx` — Interactive wrapper
+- `src/components/f_ui/f_input_file.tsx` — Ref-forwarding wrapper
+
+## Test patterns
+
+### Mock base components with testid + children
+
+```typescript
+const { mockBaseCard, mockCn } = vi.hoisted(() => ({
+  mockBaseCard: vi.fn(({ children, ...props }: any) => (
+    <div data-testid={props["data-testid"]}>{children}</div>
+  )),
+  mockCn: vi.fn((...args: any[]) => args.filter(Boolean).join(" ")),
+}));
+
+vi.mock("@/components/ui/card", () => ({ Card: mockBaseCard }));
+vi.mock("@shared/utils", () => ({ cn: mockCn }));
+```
+
+### Required test groups
+
+- testid → `data-testid` on base
+- className → `cn()` → base
+- Props delegation (variant, size, rest props)
+- Conditional rendering (present vs absent)
+- DOM hierarchy (`within(parent).getByTestId(child)`)
+- Render order (when siblings: icon, label, children)
+- Ref handle (forwardRef wrappers only)
+- Event wiring (onClick, onChange where applicable)
+
+### Chain stops at `src/components/ui/` — no tests for shadcn base components.

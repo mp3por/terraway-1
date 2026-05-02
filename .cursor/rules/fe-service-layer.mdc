@@ -1,0 +1,86 @@
+---
+description: Browser service patterns — discriminated union returns, apiClient usage, best-effort helpers, SupabaseBrowserClient injection, test wiring
+globs:
+  - "**/lib/client/**"
+alwaysApply: false
+---
+
+# Frontend Service Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md` § Service responsibilities. OpenCode skill: `.opencode/skills/fe-service-layer/SKILL.md`.
+
+## Service scaffold
+
+Each file: params interface + params schema + one exported async function. **One function per file** (multi-function files are tech debt).
+
+1. `validateWithSchemaOrThrow(params, schema, "Invalid parameters")` as **first line**
+2. Destructure params after validation
+3. try/catch around API call
+4. Return discriminated union or void (best-effort)
+
+## Error patterns
+
+**Discriminated union** (user-facing actions):
+```typescript
+export type PerformActionResult = { success: true } | { success: false; error: string };
+
+try {
+  await apiClient.post("/api/entity/action", { name: data.name });
+  return { success: true };
+} catch (err) {
+  return { success: false, error: getApiErrorMessage(err) };
+}
+```
+
+**Best-effort** (side-effect operations):
+```typescript
+try {
+  await apiClient.post("/api/auth/merge-data", { token });
+} catch {
+  // best-effort — swallow error
+}
+```
+
+## Supabase client injection
+
+Pass `SupabaseBrowserClient` as a param, never import the singleton:
+```typescript
+supabase: z.custom<SupabaseBrowserClient>((val) => val != null),
+```
+
+## Canonical examples
+
+- `src/lib/client/auth/register_handler_browser.ts` — Clean discriminated union pattern
+- `src/lib/client/auth/login_handler_browser.ts` — Best-effort + Supabase injection
+
+## Test patterns
+
+### vi.hoisted() + vi.mock() wiring
+
+```typescript
+const { mockApiClientPost, mockGetApiErrorMessage } = vi.hoisted(() => ({
+  mockApiClientPost: vi.fn(),
+  mockGetApiErrorMessage: vi.fn(),
+}));
+
+vi.mock("@client/api/client", () => ({
+  apiClient: { post: mockApiClientPost },
+  getApiErrorMessage: mockGetApiErrorMessage,
+}));
+
+// Spy-wrap validateWithSchemaOrThrow so real validation runs
+vi.mock("@shared/zod/validate_with_schema", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@shared/zod/validate_with_schema")>();
+  return { validateWithSchemaOrThrow: vi.fn().mockImplementation(mod.validateWithSchemaOrThrow) };
+});
+```
+
+### Required test groups
+
+- Happy path (`{ success: true }`)
+- Delegation (correct URL + body to `apiClient.post`)
+- Error handling (`{ success: false, error }` + `getApiErrorMessage` called)
+- Validation (`validateWithSchemaOrThrow` called; `ValidationError` on invalid params)
+- Best-effort (does not throw when API rejects)
+
+### Supabase mock: `{ auth: { signInWithPassword: vi.fn() } } as any`

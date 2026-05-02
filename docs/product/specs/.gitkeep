@@ -1,0 +1,10 @@
+# Version specs will be created here
+
+This directory holds version-specific product specifications created via the `/product spec` command.
+
+Each spec follows the format:
+- `v1.0-mvp.md` — Core marketplace features
+- `v1.1-analytics.md` — Vendor dashboard expansion
+- `v2.0-delivery.md` — Delivery system addition
+
+**Status Lifecycle**: `draft` → `ready` → `building` → `shipped`

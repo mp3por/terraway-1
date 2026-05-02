@@ -1,0 +1,74 @@
+---
+description: Provider layer patterns — storage and external service access, best-effort vs throw-on-failure, test templates
+globs:
+  - "**/providers/**"
+alwaysApply: false
+---
+
+# Provider Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Provider Client Type Suffix. OpenCode skill: `.opencode/skills/repository-layer/SKILL.md`.
+
+## Provider scaffold
+
+Each file: params type + params schema + one exported async function.
+
+1. `validateWithSchemaOrThrow(params, schema, "Invalid parameters")` as **first line**
+2. Destructure params after validation
+3. Interact with external dependency (`client.storage.from(bucketId)`, third-party APIs, etc.)
+4. Handle errors according to mode (best-effort or throw-on-failure)
+
+## Grouping
+
+Providers are grouped by **domain** (like services), not by entity (unlike repositories). Example: `providers/user/delete_user_scoped_data_admin_provider.ts`.
+
+## Client suffix in name
+
+`_server_route` | `_browser` | `_admin` — matches the Supabase client type the function requires.
+
+## Two error modes
+
+| Mode | When to use | On error |
+|------|-------------|----------|
+| **Best-effort** | Cleanup, non-critical side effects | Catch and ignore (return `void`) |
+| **Throw-on-failure** | Critical operations (e.g. avatar upload/replace) | Throw on error |
+
+## Storage interaction
+
+Use `client.storage.from(bucketId)` (not `client.from(tableName)` — that's repositories).
+
+```typescript
+const { data: files, error: listError } = await client.storage
+  .from(bucketId)
+  .list(folderPath);
+
+const { error: removeError } = await client.storage
+  .from(bucketId)
+  .remove(filePaths);
+```
+
+## Test patterns
+
+### Storage mock factory
+
+```typescript
+function makeMockClient({ files = [{ name: "f.jpg" }], listError = null, removeError = null } = {}) {
+  const remove = vi.fn().mockResolvedValue({ error: removeError });
+  const list = vi.fn().mockResolvedValue({ data: files, error: listError });
+  const from = vi.fn().mockReturnValue({ list, remove });
+  return { storage: { from }, from, list, remove };
+}
+```
+
+### Test expectations by mode
+
+- **Best-effort**: `resolves.toBeUndefined()` even on errors
+- **Throw-on-failure**: `rejects.toThrow()` on errors
+- **Both modes**: `rejects.toThrow(ValidationError)` for invalid params
+
+### Required tests
+
+| Mode | Tests |
+|------|-------|
+| Best-effort | happy path (`toBeUndefined`), error ignored (`toBeUndefined`), ValidationError on invalid params |
+| Throw-on-failure | happy path, error thrown, ValidationError on invalid params |

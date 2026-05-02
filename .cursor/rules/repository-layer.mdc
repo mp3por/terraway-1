@@ -1,0 +1,97 @@
+---
+description: Repository layer patterns — CRUD query chains, mock factories, test templates
+globs:
+  - "**/repositories/**"
+alwaysApply: false
+---
+
+# Repository Layer
+
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Repository Patterns. OpenCode skill: `.opencode/skills/repository-layer/SKILL.md`.
+
+## Repository scaffold
+
+Each file: params type + params schema + one exported async function.
+
+1. `validateWithSchemaOrThrow(params, schema, "Invalid parameters")` as **first line**
+2. Destructure params after validation
+3. Execute Supabase query chain
+4. Handle `error` — throw (or throw `NotFoundError` for PGRST116 in `get_` repos)
+5. Return mapped domain instance via `entityFromDatabase(row)`
+
+## Client suffix in name
+
+`_server_route` | `_browser` | `_admin` — matches the Supabase client type the function requires.
+
+## Canonical example
+
+`src/lib/server/repositories/profile/get_profile_by_id_server_route_repository.ts`
+
+## CRUD patterns
+
+| Pattern | Query chain | Returns |
+|---------|-------------|---------|
+| `get_` (single) | `from -> select -> eq -> single` | `Entity` (throws NotFoundError on PGRST116) |
+| `find_` (list) | `from -> select -> eq` | `Entity[]` (throws on error, empty array is valid) |
+| `find_` (RPC) | `rpc("function_name")` | `T[]` with `?? []` fallback |
+| `create_` | `from -> insert -> select -> single` | `Entity` (uses write model mapper) |
+| `update_` | `from -> update -> eq` | `void` (uses write model mapper) |
+| `delete_` | `from -> delete -> eq` | `void` |
+
+## Params schema
+
+```typescript
+export const paramsSchema = z.object({
+  entityId: z.string().min(1, "Entity ID is required"),
+  client: z.custom<SupabaseServerRouteClient>((val) => val != null),
+}) satisfies z.ZodType<ParamsType>;
+```
+
+## Test patterns
+
+### Mock client — match the query chain exactly
+
+```typescript
+// GET: from -> select -> eq -> single
+function makeMockClient({ data = validRow, error = null } = {}) {
+  const single = vi.fn().mockResolvedValue({ data, error });
+  const eq = vi.fn().mockReturnValue({ single });
+  const select = vi.fn().mockReturnValue({ eq });
+  const from = vi.fn().mockReturnValue({ select });
+  return { from, select, eq, single };
+}
+
+// CREATE: from -> insert -> select -> single
+// UPDATE: from -> update -> eq
+// DELETE: from -> delete -> eq (use { delete: del } since delete is reserved)
+// RPC: { rpc: vi.fn().mockResolvedValue({ data, error }) }
+```
+
+### Required tests per pattern
+
+| Pattern | Tests |
+|---------|-------|
+| GET | happy path (`toBeInstanceOf`), NotFoundError (PGRST116), generic error, ValidationError |
+| FIND | happy path (array), empty result, generic error, ValidationError |
+| CREATE | happy path (`toBeInstanceOf`), generic error, ValidationError |
+| UPDATE | happy path (`toBeUndefined`), generic error, ValidationError |
+| DELETE | happy path (`toBeUndefined`), generic error, ValidationError |
+
+### Test structure
+
+```typescript
+/// <reference types="vitest/globals" />
+/** JSDoc: what the test covers and verifies */
+import { Entity } from "@shared/domain/entity/entity";
+import { ValidationError } from "@shared/errors/validation_error";
+
+const validRow = { /* all DB columns, snake_case */ };
+
+// makeMockClient() factory
+
+describe("functionName", () => {
+  it("returns Entity on success", async () => { /* client: mock as never */ });
+  it("throws on Supabase error", async () => { /* */ });
+  it("throws ValidationError for invalid params", async () => { /* */ });
+});
+```

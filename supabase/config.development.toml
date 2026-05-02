@@ -1,0 +1,20 @@
+# Development environment overrides (Cloud)
+# Relaxed settings for shared dev testing
+
+[auth]
+# Allow immediate login without email confirmation
+# Verification emails are still sent for users to optionally confirm
+site_url = "https://development.dbldof8skiw9x.amplifyapp.com"
+additional_redirect_urls = ["https://development.dbldof8skiw9x.amplifyapp.com"]
+
+[auth.email]
+# Users must confirm their email
+enable_confirmations = true
+# Relaxed frequency for testing
+max_frequency = "1s"
+
+[auth.rate_limit]
+# Relaxed rate limits for development/testing
+email_sent = 10
+sign_in_sign_ups = 100
+token_verifications = 100

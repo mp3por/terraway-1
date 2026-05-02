@@ -1,0 +1,53 @@
+---
+description: Unit testing standards — three-layer coverage, responsibility boundaries, naming (src/ tests only)
+globs:
+  - "src/**/*.test.*"
+alwaysApply: false
+---
+
+# Unit testing rules
+
+Full reference: `docs/engineering/TESTING_PHILOSOPHY.md`
+
+## Core principle
+
+Each component/service is responsible only for its own behavior. Test what it does, not what its dependencies do.
+
+## Three-layer model
+
+| Layer | Tests | Dependencies |
+|-------|-------|-------------|
+| Component tests | Correct delegation to services, configuration of children, structure | All deps mocked |
+| Dependency tests | Rendering correctness from props, own behavior | Own deps mocked |
+| E2E tests | Real user flows, visual correctness | Real (or doubles) — see `.cursor/rules/e2e-testing.mdc` |
+
+## Service tests
+
+- Test business logic in isolation. Mock API/Supabase.
+- Assert on: return values, error handling, call sequences.
+- Validate parameter rejection (bad inputs should throw `ValidationError`).
+
+## Component tests
+
+- Mock services and child components.
+- Assert: correct props passed to children, correct service calls on user actions, correct handling of success/error results.
+- Do NOT re-test children's rendering — that's the child's test's job.
+
+## File placement
+
+Co-locate tests next to source: `foo.test.ts` beside `foo.ts`.
+
+## Naming
+
+- `describe("functionName")` or `describe("ComponentName")`
+- `it("does X when Y")` — behavior-focused, not implementation-focused
+
+## What NOT to test
+
+- Shadcn/Radix primitives (from `src/components/ui/`)
+- Third-party library behavior
+- Implementation details (internal state, private methods)
+
+## Testing framework
+
+Vitest + React Testing Library + jsdom. Run with `npm run test` or `npm run test:watch`. For e2e and API integration tests, see `.cursor/rules/e2e-testing.mdc`.

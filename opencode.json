@@ -1,0 +1,89 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "gh_grep": {
+      "type": "remote",
+      "url": "https://mcp.grep.app"
+    }
+  },
+  "tools": {
+    "context7_*": false,
+    "gh_grep_*": false
+  },
+  "instructions": [
+    "docs/engineering/CODING_STANDARDS_BACK_END.md",
+    "docs/engineering/CODING_STANDARDS_FRONT_END.md",
+    "docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md",
+    "docs/engineering/TESTING_PHILOSOPHY.md",
+    "docs/engineering/VERSION_CONTROL.md",
+    "docs/engineering/DEPLOYMENT.md",
+    "docs/engineering/TECH_STACK.md",
+    "docs/engineering/decisions.md"
+  ],
+  "agent": {
+    "ask": {
+      "description": "Read-only research and brainstorming agent. Uses Context7 for library docs, web search for articles and discussions, and GitHub grep for production code patterns. Thinks creatively, suggests multiple approaches, and engages in dialogue.",
+      "mode": "primary",
+      "model": "github-copilot/claude-opus-4.7",
+      "temperature": 0.4,
+      "prompt": "{file:.opencode/agents/ask.md}",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git log*": "allow",
+          "git diff*": "allow",
+          "git status*": "allow",
+          "git show*": "allow",
+          "ls*": "allow",
+          "cat*": "allow",
+          "find*": "allow",
+          "wc*": "allow"
+        },
+        "context7_*": "allow",
+        "gh_grep_*": "allow"
+      }
+    },
+    "code-reviewer": {
+      "description": "Reviews code changes against project coding standards, architecture boundaries, naming conventions, and test coverage. Reports issues but does not fix them.",
+      "mode": "subagent",
+      "model": "github-copilot/claude-opus-4.7",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git log*": "allow",
+          "git diff*": "allow",
+          "git status*": "allow",
+          "git show*": "allow",
+          "npm run lint*": "allow",
+          "npm run typecheck*": "allow"
+        }
+      }
+    },
+    "build-fix": {
+      "description": "Fixes lint errors, type errors, and build failures. Runs checks after each fix to verify resolution.",
+      "mode": "subagent",
+      "model": "github-copilot/claude-opus-4.7"
+    },
+    "database-reviewer": {
+      "description": "Reviews Supabase migrations for RLS policies, naming conventions, rollback safety, and data integrity. Never runs supabase db reset.",
+      "mode": "subagent",
+      "model": "github-copilot/claude-opus-4.7",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git log*": "allow",
+          "git diff*": "allow",
+          "git show*": "allow",
+          "supabase migration list*": "allow"
+        }
+      }
+    }
+  }
+}

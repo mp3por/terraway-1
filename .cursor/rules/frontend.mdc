@@ -1,0 +1,66 @@
+---
+description: Frontend coding standards — Component-Service architecture, i18n, browser services
+globs:
+  - "**/components/**"
+  - "**/lib/client/**"
+  - "**/app/[locale]/**"
+alwaysApply: false
+---
+
+# Frontend rules
+
+Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md`
+
+## Component-Service architecture
+
+- **Components**: UI only — render, wire events, display state. No business logic.
+- **Services**: Business logic — orchestrate flows, call APIs, transform data. Framework-agnostic, unit testable.
+- Extract to a service when: multiple API calls, reusable logic, or more than a few lines of orchestration.
+
+## i18n (next-intl)
+
+- URL-based locale routing: `/bg/...`, `/en/...`. Bulgarian is default.
+- **Client components**: `useTranslations(namespace)` from `next-intl`
+- **Server components**: `await getTranslations({ locale, namespace })` from `next-intl/server`
+- Call `setRequestLocale(locale)` at the top of server page components.
+- **All user-facing strings** must use translation keys — never hardcode strings.
+- Add new keys to **both** `en.json` and `bg.json` in `src/lib/server/i18n/messages/`.
+- Locale-aware routes: `getRouteHref({ route, locale })`, `goToRoute(router, { route, locale })`.
+- Zod validation errors auto-translate via global error map (`validation.*` keys). Only add custom error messages when the generic ones are insufficient. Use `validation.*` translation keys, not raw English.
+
+## Naming
+
+- Components: `PascalCase` names, `kebab-case` files (e.g. `LoginForm` in `login-form.tsx`).
+- Services: `camelCase` functions, `snake_case` files (e.g. `performLogin` in `login_handler_browser.ts`).
+
+## Consuming HTTP APIs
+
+- Treat response payloads as `unknown` until validated.
+- Use `entityFromApi(data)` from `*_api.ts` to get domain instances with parsed `Date` fields.
+
+## Imports
+
+- Use `@client/*` for client code, `@shared/*` for shared code.
+- Client code NEVER imports from `@server/*`.
+- No barrel exports (`index.ts`).
+
+## Dependency injection
+
+Pass Supabase browser clients and dependencies **into** service functions from the component. Services never create clients internally.
+
+## Where files live
+
+- Feature components: `src/components/<feature>/` (e.g. `auth/`, `profile/`)
+- Shared UI: `src/components/f_ui/` (project building blocks), `src/components/ui/` (Radix/shadcn primitives)
+- Browser services: `src/lib/client/<domain>/`
+- Shared logic: `src/lib/shared/`
+
+## Canonical examples
+
+When creating new frontend code, follow the patterns in these files:
+
+- **Component** (with form + service): `src/components/auth/forms/login-form.tsx` — Component-Service split, i18n, form handling, service delegation
+- **Browser service**: `src/lib/client/auth/login_handler_browser.ts` — orchestration, API calls, error handling, best-effort patterns
+- **Service test**: `src/lib/client/auth/login_handler_browser.test.ts` — mocked API/Supabase, behavior assertions
+- **Component test**: `src/components/auth/forms/login-form.test.tsx` — mocked deps, call-parameter assertions, data-testid hierarchy
+- **Shared UI wrapper**: `src/components/f_ui/` — project wrappers around shadcn primitives (FButton, FCard, etc.)
