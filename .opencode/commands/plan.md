@@ -55,11 +55,19 @@ Every plan **must** reference a product spec. Search `docs/product/specs/*/` rec
 | Supabase migrations / RLS / storage | `supabase-patterns` |
 | Product docs | `product-docs` |
 
-Only read `docs/engineering/CODING_STANDARDS_BACK_END.md` or `CODING_STANDARDS_FRONT_END.md` if you need the **design rationale** behind a pattern that the skill does not fully explain.
+**Mandatory standards reads based on detected scope** (in addition to the always-reads below):
+
+| Scope | Read in full before drafting Step 1 |
+|-------|--------------------------------------|
+| backend-only | `docs/engineering/CODING_STANDARDS_BACK_END.md` |
+| frontend-only | `docs/engineering/CODING_STANDARDS_FRONT_END.md` |
+| full-stack | both backend and frontend standards |
+
+Standards docs encode **cross-layer architectural invariants** (e.g. Four-Layer Architecture, Component-Service architecture, immutability rules, validation-first, no-barrel-exports) that no single skill fully captures. Skills tell you *how to build one layer*; standards tell you *how the layers fit together*. **Read them before drafting Step 1**, not after the user pushes back. Even trivial endpoints must comply with architectural invariants — there is no "too simple to need all four layers" carve-out.
 
 Always also read:
+- `docs/engineering/TESTING_PHILOSOPHY.md` — to plan tests at the correct layer (unit / API integration / e2e)
 - `docs/engineering/TECH_STACK.md` — to confirm versions and tools
-- `docs/engineering/TESTING_PHILOSOPHY.md` — to plan tests
 - `docs/product/prd.md` — product overview and business rules
 - The linked spec's `**Feature**` field — follow the link to read the parent feature file(s) and their Critical User Journeys
 - If the spec has no `**Feature**` field, scan `docs/product/features/` for files related to the domain being planned
@@ -231,3 +239,4 @@ The iterate workflow re-validates these conditions after every edit. The create 
 13. **Every plan must reference a spec** — Plans cannot have `Spec: none`. If no spec exists for the work, instruct the user to create one with `/spec create` first and mark it `ready`. If the spec exists but is not `ready`, instruct the user to update its status before planning. **Carve-out for AI-tooling plans:** plans whose changes are confined to `docs/engineering/*`, `.opencode/*`, `.cursor/*`, `AGENTS.md`, or `CLAUDE.md` (i.e. they touch no application code, migrations, or product docs) may reference `docs/engineering/AI_TOOLING.md` as the spec instead of a product spec. Mixed plans (any application or product-doc change) require a product spec.
 14. **API integration tests**: When the spec's Test Strategy lists API routes to test (or the plan creates/significantly changes an API route), include a dedicated step for API integration tests. The step must: (a) reference `e2e/api/profile/get_profile.test.ts` as the canonical template, (b) use helpers from `e2e/helpers/`, (c) test both HTTP response shape AND database state, (d) create/cleanup test users per test. Place API test steps after all route steps but before frontend steps. File location: `e2e/api/<domain>/<action>.test.ts`. Verify with: `npm run test:api`.
 15. **E2E browser tests**: When the spec's Test Strategy lists critical user journeys with status `new` or `modified`, include a dedicated step for each affected journey. The step must: (a) reference the journey definition from the feature file, (b) test a multi-step user flow (navigate → interact → submit → verify outcome), (c) NOT duplicate what component tests cover (no "is heading visible?" assertions), (d) use `data-testid` and semantic selectors. Place e2e steps as the last steps in the plan (after all frontend steps). File location: `e2e/specs/<domain>/<journey_name>.spec.ts`. Verify with: `npm run test:e2e`.
+16. **Standards compliance gate.** Before writing the first step, explicitly verify the proposed structure against the architectural invariants in the relevant `CODING_STANDARDS_*` doc(s) for the detected scope (e.g. four-layer separation route → controller → service → repository for any backend endpoint, immutable domain models, one function per file, no barrel exports, Component-Service architecture for the frontend, 7-step frontend implementation order). If the plan would violate an invariant, either revise to comply or surface the deviation in the plan header with an explicit justification — never silently skip a layer because the work "seems trivial." Triviality is not a carve-out; the four-layer architecture applies to every endpoint, including ones with static payloads.
