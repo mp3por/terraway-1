@@ -10,10 +10,14 @@ alwaysApply: true
 
 ## Do NOT
 - NEVER start the dev server yourself. Ask the user.
-- NEVER use `supabase db reset` — use `supabase migration up` instead.
+- NEVER use `supabase db reset` on dev or cloud databases — use `supabase migration up` instead. Exception: `supabase db reset --workdir supabase-test/` is allowed for the isolated test instance.
 - NEVER create barrel export files (`index.ts`).
 - NEVER hardcode user-facing strings — use `next-intl` translation keys.
 - NEVER use `z.coerce.*` or Zod format validators (`.uuid()`, `.datetime()`, `.url()`). Exception: `.email()`.
+- NEVER use optional properties (`field?: T`) in domain models — use `field: T | null`. Arrays default to `[]`, never optional. (Exception: `AuthUserWrite`.)
+- NEVER use dependency types (`User` from Supabase, `Tables<"x">`) in application code — map at the boundary.
+- NEVER add `eslint-disable` or `@ts-ignore` without a clear written justification in a comment.
+- NEVER push to `main` without a pull request.
 
 ## Ask first
 - Adding new npm dependencies

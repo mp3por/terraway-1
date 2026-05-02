@@ -7,7 +7,7 @@ alwaysApply: false
 
 # Provider Layer
 
-Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Provider Client Type Suffix. OpenCode skill: `.opencode/skills/repository-layer/SKILL.md`.
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Provider Client Type Suffix. OpenCode skill: `.opencode/skills/repository-layer/SKILL.md` (the OpenCode `repository-layer` skill bundles provider patterns alongside repositories).
 
 ## Provider scaffold
 
