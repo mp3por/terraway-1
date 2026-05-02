@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { locales, type Locale } from "@shared/i18n/config";
+import { useRouter, usePathname } from "./navigation";
 
 const LOCALE_LABELS: Record<Locale, string> = {
   bg: "BG",
@@ -15,10 +15,7 @@ export function LanguageSwitcher() {
   const router = useRouter();
 
   const switchLocale = (newLocale: Locale) => {
-    // Replace the current locale prefix in the pathname with the new one
-    const segments = pathname.split("/");
-    segments[1] = newLocale;
-    router.push(segments.join("/"));
+    router.replace(pathname, { locale: newLocale });
   };
 
   return (

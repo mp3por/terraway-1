@@ -23,3 +23,8 @@ Each entry is a short rule with context. Grouped by domain.
 ## API & Integration
 
 *(No entries yet)*
+
+## Routing
+
+- **Page routes use `next-intl`'s `defineRouting` for runtime locale handling only; `routes.ts` is the single source of truth for the route inventory** — `defineRouting` (in `src/lib/shared/routes/routing.ts`) is configured with `locales`, `defaultLocale`, and `localePrefix` only. `pathnames` is intentionally **not** configured, because the path builders in `src/lib/shared/routes/routes.ts` already enforce which routes exist and what params they need; duplicating that knowledge in `pathnames` would only add maintenance burden. Builders use a single options-object signature, return locale-less paths, and accept an optional generic `query` field. `next-intl`'s `Link`/`redirect`/`getPathname` (re-exported from `src/lib/client/i18n/navigation.ts`) inject the locale prefix at render time. Per-locale translated pathnames are deferred — when introduced, `pathnames` will be added then and `routes.ts` will return canonical keys that `next-intl` resolves per locale. (2026-05-02)
+- **`routing.ts`, `routes.ts`, and `build_query_string.ts` live in `@shared/routes/`, not `@client/`** — Although they feel client-flavored, they are consumed by `src/middleware.ts` (server, edge runtime) and `src/lib/server/i18n/request.ts`. Putting them under `@client/` would either violate the import-boundary rule or force duplicating the locale config. Only the `next-intl` typed navigation (`createNavigation`) is truly client-only and lives in `@client/i18n/navigation.ts` next to `LanguageSwitcher`. (2026-05-02)

@@ -75,7 +75,7 @@ Mock all imports used by the component:
 - Hooks (`useRouter`, `useAuthUser`, `useSignals`, etc.)
 - API clients and external services (Supabase, etc.)
 - Child components (`FCard`, `FButton`, `LoginForm`, etc.)
-- Routing helpers (`goToRoute`, `getRouteHref`)
+- Routing helpers (`routes.*` from `@shared/routes/routes`, navigation hooks from `@client/i18n/navigation`)
 
 Use `vi.mock()` and `vi.hoisted()` for mocks that need to be referenced in the factory.
 

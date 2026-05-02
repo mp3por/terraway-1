@@ -1,6 +1,7 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import { type Locale, locales, defaultLocale } from "@shared/i18n/config";
+import { routing } from "@shared/routes/routing";
+import type { Locale } from "@shared/i18n/config";
 
 const messageImports = {
   bg: () => import("./messages/bg.json"),
@@ -9,7 +10,7 @@ const messageImports = {
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;
-  const locale = hasLocale(locales, requested) ? requested : defaultLocale;
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
 
   const messages = (await messageImports[locale]()).default;
 

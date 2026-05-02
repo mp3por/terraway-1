@@ -135,6 +135,9 @@ The app uses [`next-intl`](https://next-intl.dev/) with URL-based locale routing
 | File | Location | Responsibility |
 |------|----------|----------------|
 | Locale config | `src/lib/shared/i18n/config.ts` | `locales`, `defaultLocale`, `Locale` type (shared between server and client) |
+| Routing config | `src/lib/shared/routes/routing.ts` | `defineRouting` — single runtime source of truth (locales, defaultLocale, localePrefix). Shared because middleware (server), request config (server), and navigation (client) all consume it. |
+| Page routes | `src/lib/shared/routes/routes.ts` | Locale-less typed path builders. Single source of truth for which routes exist and what params they require. |
+| Typed navigation | `src/lib/client/i18n/navigation.ts` | `createNavigation(routing)` — `Link`, `redirect`, `useRouter`, `usePathname`, `getPathname`. |
 | Request config | `src/lib/server/i18n/request.ts` | `getRequestConfig` — server-only, loads messages per locale |
 | Translation files | `src/lib/server/i18n/messages/{bg,en}.json` | All translatable strings, organized by namespace |
 | LanguageSwitcher | `src/lib/client/i18n/LanguageSwitcher.tsx` | Client component for switching locale |
@@ -168,12 +171,43 @@ Messages are organized into nested namespaces: `metadata`, `common`, `home`, `au
 
 ### Locale-aware routes
 
-`getRouteHref` and `goToRoute` from `@shared/routes` (defined in `src/lib/shared/routes.ts`) require a `locale` parameter:
+Page routes are defined as typed builders in `src/lib/shared/routes/routes.ts`. Builders return **locale-less paths** (e.g. `/`, `/vendors/abc`); `next-intl` injects the locale prefix at render time via the typed components in `src/lib/client/i18n/navigation.ts`.
+
+Use `routes.*()` everywhere instead of hardcoding strings:
+
+```tsx
+import { Link } from "@client/i18n/navigation";
+import { routes } from "@shared/routes/routes";
+
+<Link href={routes.home()}>Home</Link>;
+```
+
+```tsx
+"use client";
+import { useRouter } from "@client/i18n/navigation";
+import { routes } from "@shared/routes/routes";
+
+const router = useRouter();
+router.push(routes.home());
+```
+
+For absolute, locale-prefixed URLs in server contexts (emails, Stripe `success_url`, sitemap entries), use `getPathname`:
 
 ```ts
-getRouteHref({ route: "profile", locale });
-goToRoute(router, { route: "login", locale });
+import { getPathname } from "@client/i18n/navigation";
+import { routes } from "@shared/routes/routes";
+
+const path = getPathname({ href: routes.home(), locale: "bg" }); // "/bg"
 ```
+
+**Builder rules** (see `src/lib/shared/routes/routes.ts` header for the full list):
+
+- Single options-object signature.
+- Locale-less paths.
+- Optional generic `query` field, serialized via `buildQueryString`.
+- Strict inventory — a route lives in `routes.ts` only when its page exists in the app.
+
+**Why no `pathnames` on `defineRouting`**: type safety for routes lives in `routes.ts`. Duplicating it in `next-intl`'s `pathnames` map would only add maintenance burden. Per-locale translated pathnames are deferred; when introduced, `pathnames` will be added then. See `docs/engineering/decisions.md` (Routing).
 
 ### Zod validation messages
 
@@ -259,7 +293,7 @@ export function OrderForm() {
       return;
     }
     toast.success(t("orderPlaced"));
-    router.push(getRouteHref({ route: "orders", locale }));
+    router.push(routes.home());
   }
 
   // ...render fields, button, error div

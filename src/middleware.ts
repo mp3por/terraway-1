@@ -1,14 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
-import createIntlMiddleware from "next-intl/middleware";
+import createMiddleware from "next-intl/middleware";
 import { updateSession } from "@server/supabase/middleware";
-import { locales, defaultLocale } from "@shared/i18n/config";
+import { routing } from "@shared/routes/routing";
 
-const intlMiddleware = createIntlMiddleware({
-  locales,
-  defaultLocale,
-  localeDetection: true,
-  localePrefix: "always",
-});
+const intlMiddleware = createMiddleware(routing);
 
 export async function middleware(request: NextRequest) {
   // 1. Run next-intl middleware for locale detection and redirect
