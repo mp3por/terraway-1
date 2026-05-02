@@ -39,15 +39,23 @@ Every plan **must** reference a product spec. Search `docs/product/specs/*/` rec
 - If a matching spec exists but its status is NOT `ready` (e.g. `draft`), **STOP** — tell the user the spec must be marked `ready` before a plan can be created.
 - If no spec exists, **STOP** — tell the user they must create one first using `/spec create` and mark it `ready` before planning can proceed. Do not produce a plan without a linked spec.
 
-### 3. Read relevant docs
+### 3. Load skills and read supporting docs
 
-Read docs based on scope:
+`CODING_STANDARDS_CROSS_CUTTING.md` and `decisions.md` are already in global context. Skills are the authoritative how-to-implement source — load them via the `skill` tool **per layer that the plan will touch**, not eagerly.
 
-| Scope | Read these |
-|-------|-----------|
-| Backend-only | `docs/engineering/CODING_STANDARDS_BACK_END.md`, `docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md` |
-| Frontend-only | `docs/engineering/CODING_STANDARDS_FRONT_END.md`, `docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md` |
-| Full-stack | `docs/engineering/CODING_STANDARDS_BACK_END.md`, `docs/engineering/CODING_STANDARDS_FRONT_END.md`, `docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md` |
+| Plan touches | Load these skills (via the `skill` tool) |
+|--------------|-------------------------------------------|
+| Domain models | `domain-modeling` |
+| Repositories or providers | `repository-layer` |
+| Backend services | `service-layer` |
+| Controllers | `controller-layer` |
+| API route handlers | `route-layer` |
+| F_UI wrappers | `f-ui-wrapper` |
+| Browser services | `fe-service-layer` |
+| Supabase migrations / RLS / storage | `supabase-patterns` |
+| Product docs | `product-docs` |
+
+Only read `docs/engineering/CODING_STANDARDS_BACK_END.md` or `CODING_STANDARDS_FRONT_END.md` if you need the **design rationale** behind a pattern that the skill does not fully explain.
 
 Always also read:
 - `docs/engineering/TECH_STACK.md` — to confirm versions and tools
@@ -208,7 +216,7 @@ The iterate workflow re-validates these conditions after every edit. The create 
 
 ## Rules
 
-1. **Reference docs, don't duplicate them.** Say "follow the domain model pattern in `docs/engineering/CODING_STANDARDS_BACK_END.md` § Domain Model Definition" instead of re-explaining the pattern.
+1. **Reference skills and docs, don't duplicate them.** Skills are the authoritative how-to-implement source; standards docs describe design rationale. Say "follow the `domain-modeling` skill" or "see `docs/engineering/CODING_STANDARDS_BACK_END.md` § Domain Model Definition" instead of re-explaining the pattern.
 2. **Use correct import aliases**: `@server/*`, `@client/*`, `@shared/*`. Check which boundary each file belongs to.
 3. **One function per file** in the backend layers. Name files in `snake_case`, functions in `camelCase`.
 4. **Validation schemas**: Shared schemas go in `@shared/validations/`. Controller-only body schemas go in `@server/controllers/<domain>/`. Client-only schemas go in `@client/<domain>/`.

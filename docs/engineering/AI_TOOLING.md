@@ -2,10 +2,19 @@
 
 This document describes the AI-assisted development setup for **foodobox-api-web-2**. Two tools are configured with distinct, non-overlapping roles:
 
-- **OpenCode** owns the **workflow surface** — discovery (`/ask`), specification (`/prd`, `/feature`, `/roadmap`, `/spec`), planning (`/plan`, `/plan iterate`), review (`/review`), validation (`/check`, `/fix`), and migrations (`/migration`).
+- **OpenCode** owns the **workflow surface** — discovery (`/ask`), specification (`/prd`, `/feature`, `/roadmap`, `/spec`), planning (`/plan`, `/plan iterate`), and step-by-step execution (`/build-plan`).
 - **Cursor Composer** is used for **in-editor execution** — primarily `/build-plan` to step through plans, plus ad-hoc coding inside the editor with rules and hooks enforcing standards.
 
 This is a deliberate split, not a temporary gap. Workflow commands live in OpenCode because they route to specialized agents with constrained tool access; Cursor stays minimal so it remains fast and focused on coding inside files.
+
+## Context budget
+
+OpenCode loads a deliberately small amount of context eagerly so that agents start each session with as much room as possible for actual work:
+
+- **`opencode.json` `instructions`** loads only `docs/engineering/CODING_STANDARDS_CROSS_CUTTING.md` and `docs/engineering/decisions.md` — the universal invariants that apply everywhere.
+- **`AGENTS.md`** is a lean index (~90 lines) — boundary rules, doc index, skill index, non-negotiable do-nots.
+- **All other engineering and product docs are loaded on demand** by reading them when a task requires them.
+- **Skills are loaded on demand** via the `skill` tool. Skills are the authoritative how-to-implement source; the `CODING_STANDARDS_*` docs describe design rationale and are loaded only when the "why" behind a pattern is needed.
 
 ---
 
@@ -13,7 +22,7 @@ This is a deliberate split, not a temporary gap. Workflow commands live in OpenC
 
 | Tool | Primary use | Models | Config location |
 |------|-------------|--------|-----------------|
-| OpenCode | Workflow commands: discovery, specification, planning, plan iteration, review, validation, migration | Claude Opus 4.6 (heavy), Claude Sonnet 4 (build-plan) | `AGENTS.md`, `opencode.json`, `.opencode/` |
+| OpenCode | Workflow commands: discovery, specification, planning, plan iteration, step-by-step execution | Claude Opus 4.7 (ask), built-in defaults (build/plan) | `AGENTS.md`, `opencode.json`, `.opencode/` |
 | Cursor Composer | In-editor execution: `/build-plan` step-through, ad-hoc coding with rules + hooks | Configured per-session | `.cursor/rules/`, `.cursor/mcp.json`, `.cursor/commands/build-plan.md` |
 
 ---
@@ -24,30 +33,27 @@ This is a deliberate split, not a temporary gap. Workflow commands live in OpenC
 
 | File | Purpose |
 |------|---------|
-| `AGENTS.md` | Root context file — loaded into every OpenCode session. Contains architecture overview, codebase boundaries, key patterns, and do-nots. |
-| `opencode.json` | Agent definitions (models, permissions), MCP servers, `instructions` array (points to project docs so agents read them automatically). |
+| `AGENTS.md` | Root context file — loaded into every OpenCode session. Lean index of architecture, boundaries, doc/skill pointers, and non-negotiable rules (~90 lines). |
+| `opencode.json` | Agent definitions (models, permissions), MCP servers, `instructions` array (only `CODING_STANDARDS_CROSS_CUTTING.md` and `decisions.md` are loaded eagerly). |
 | `.opencode/agents/*.md` | Agent system prompts — custom behavior and workflows for specific agents. |
 | `.opencode/commands/*.md` | Slash commands — reusable prompts that invoke specific agents. |
-| `.opencode/skills/*/SKILL.md` | On-demand knowledge — loaded via the skill tool when the agent needs domain-specific patterns. |
+| `.opencode/skills/*/SKILL.md` | On-demand knowledge — loaded via the `skill` tool when the agent needs domain-specific patterns. Skills are the authoritative how-to-implement source. |
 
 **Environment setup**: The `ask` agent's web search requires `OPENCODE_ENABLE_EXA=1` to be set before launching OpenCode.
 
 ### Agents
 
-Six agents are configured. **Primary** agents appear in the Tab switcher. **Subagent** agents are invoked by primary agents or via `@mention`.
+Three agents are configured. **Primary** agents appear in the Tab switcher. Custom subagents have been removed in favor of relying on OpenCode's built-in defaults plus the `ask` agent for read-only research.
 
 | Agent | Mode | Model | When to use |
 |-------|------|-------|-------------|
-| `ask` | primary | Opus 4.6 | Research, brainstorming, exploring ideas. Has access to Context7 (library docs), GitHub Grep (production code examples), web search, and all read-only tools. Cannot edit files. |
-| `build` | primary (built-in) | Sonnet 4 (default) | Default coding agent. Uses OpenCode built-in with all tools enabled. |
-| `plan` | primary (built-in) | Opus 4.6 (default) | Planning agent. Uses OpenCode built-in with ask-mode permissions (prompts before file edits/bash). |
-| `code-reviewer` | subagent | Opus 4.6 | Reviewing code changes against project standards. Read-only. |
-| `build-fix` | subagent | Sonnet 4 | Fixing lint, type, and build errors. Can edit files and run commands. |
-| `database-reviewer` | subagent | Opus 4.6 | Reviewing Supabase migrations for RLS, naming, safety. Read-only. |
+| `ask` | primary | Opus 4.7 | Research, brainstorming, exploring ideas. Has access to Context7 (library docs), GitHub Grep (production code examples), web search, and all read-only tools. Cannot edit files. |
+| `build` | primary (built-in) | OpenCode default | Default coding agent. Uses OpenCode built-in with all tools enabled. |
+| `plan` | primary (built-in) | OpenCode default | Planning agent. Uses OpenCode built-in with ask-mode permissions (prompts before file edits/bash). |
 
-**Switching agents**: Press Tab in OpenCode to cycle between `ask`, `build`, and `plan`. Subagents are invoked automatically by commands or via `@code-reviewer`, `@build-fix`, `@database-reviewer`.
+**Switching agents**: Press Tab in OpenCode to cycle between `ask`, `build`, and `plan`.
 
-**Built-in agents:** `build` and `plan` use OpenCode's built-in defaults rather than custom overrides. This gives `plan` ask-mode permissions (approve/deny each action) and ensures both agents benefit from OpenCode updates automatically. Only `ask` has a custom prompt (`.opencode/agents/ask.md`); `build` and `plan` rely on `AGENTS.md` + `instructions` for project context.
+**Built-in agents:** `build` and `plan` use OpenCode's built-in defaults rather than custom overrides. This gives `plan` ask-mode permissions (approve/deny each action) and ensures both agents benefit from OpenCode updates automatically. Only `ask` has a custom prompt (`.opencode/agents/ask.md`); `build` and `plan` rely on `AGENTS.md` + `instructions` for project context, plus skills loaded on demand.
 
 ### Commands
 
@@ -56,17 +62,13 @@ Invoke with `/command-name` in OpenCode. Arguments go after the command name.
 | Command | Agent | Description | Example |
 |---------|-------|-------------|---------|
 | `/ask` | ask | Research, brainstorm, and explore ideas. Uses Context7 for docs, web search for articles, GitHub Grep for real-world examples. | `/ask how do I implement user authentication in Next.js 16?` |
-| `/plan` | plan | Generate an implementation plan for a feature. Auto-detects scope (backend/frontend/full-stack) and reads only relevant docs. | `/plan add vendor registration with email verification` |
+| `/plan` | plan | Generate an implementation plan for a feature. Auto-detects scope (backend/frontend/full-stack) and loads only the relevant skills. | `/plan add vendor registration with email verification` |
 | `/plan iterate` | plan | Refine an existing plan. Shows a structured overview, confirms intent, proposes a diff, refuses to silently edit `done` steps, and appends a `## Plan Changes` log entry on approval. | `/plan iterate v1.7-auth-e2e-journeys remove the expectAuthenticated step` |
 | `/build-plan` | build | Execute plan steps one at a time with progress tracking. Defaults to most recent incomplete plan; optionally specify a plan file. | `/build-plan` or `/build-plan docs/product/specs/v1/v1.0-auth-plan.md` |
 | `/prd` | plan | Review or iterate on the PRD. | `/prd refine business rules` |
 | `/feature` | plan | Extract or iterate on feature files. | `/feature extract marketplace` |
 | `/roadmap` | plan | Create, iterate, or ship roadmap versions. | `/roadmap ship v1.5-remove-as-child` |
 | `/spec` | plan | Create or iterate on version specifications. | `/spec create v1.7-marketplace "Store discovery"` |
-| `/review` | code-reviewer | Review changes against coding standards. Defaults to uncommitted changes if no target specified. | `/review` or `/review HEAD~3..HEAD` |
-| `/fix` | build-fix | Fix all lint, type, and build errors. Runs checks, fixes issues, re-runs until clean. | `/fix` or `/fix typecheck errors in profile service` |
-| `/migration` | database-reviewer | Review an existing migration or scaffold a new one. Checks RLS, naming, rollback safety. | `/migration review` or `/migration add a vendors table` |
-| `/check` | build-fix | Run the full validation suite (lint, typecheck, test, build) and report results. | `/check` |
 
 ### Step-by-step execution
 
@@ -147,7 +149,7 @@ Cursor commands are reusable prompts triggered by typing `/` in chat. Unlike Ope
 
 **Usage**: Type `/command-name` in Cursor chat. Commands are stored in `.cursor/commands/` as markdown files with no YAML frontmatter (unlike OpenCode commands).
 
-**Coverage gap**: Cursor only has `/build-plan`. All other workflow commands (`/ask`, `/plan`, `/plan iterate`, `/spec`, `/feature`, `/roadmap`, `/prd`, `/review`, `/fix`, `/migration`, `/check`) are OpenCode-only. Use OpenCode for discovery, specification, planning, plan iteration, review, and validation; use Cursor primarily for in-editor coding and `/build-plan` execution. There is **no Cursor equivalent of `/plan iterate`** — refining a plan must be done in OpenCode.
+**Coverage gap**: Cursor only has `/build-plan`. All other workflow commands (`/ask`, `/plan`, `/plan iterate`, `/spec`, `/feature`, `/roadmap`, `/prd`) are OpenCode-only. Use OpenCode for discovery, specification, planning, and plan iteration; use Cursor primarily for in-editor coding and `/build-plan` execution. There is **no Cursor equivalent of `/plan iterate`** — refining a plan must be done in OpenCode.
 
 ### Hooks
 
@@ -184,10 +186,6 @@ Every AI configuration file in the project:
 | `.opencode/commands/feature.md` | OpenCode | `/feature` command |
 | `.opencode/commands/roadmap.md` | OpenCode | `/roadmap` command |
 | `.opencode/commands/spec.md` | OpenCode | `/spec` command |
-| `.opencode/commands/review.md` | OpenCode | `/review` command |
-| `.opencode/commands/fix.md` | OpenCode | `/fix` command |
-| `.opencode/commands/migration.md` | OpenCode | `/migration` command |
-| `.opencode/commands/check.md` | OpenCode | `/check` command |
 | `.opencode/skills/supabase-patterns/SKILL.md` | OpenCode | Supabase patterns skill |
 | `.opencode/skills/domain-modeling/SKILL.md` | OpenCode | Domain modeling skill (includes test templates) |
 | `.opencode/skills/product-docs/SKILL.md` | OpenCode | Product documentation skill |
