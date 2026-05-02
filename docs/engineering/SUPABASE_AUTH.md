@@ -1,6 +1,6 @@
-# Supabase Auth Architecture
+# Supabase Auth — Discovery Notes
 
-This document describes the two supported auth models for a Supabase + Next.js (App Router) application, and prescribes how to implement each correctly. It is the authoritative reference for **auth flow architecture** — middleware, session bootstrap, sign-in/sign-out, anonymous users, and data merging.
+These are notes from a previous Supabase + Next.js (App Router) project: the two auth models we evaluated, the gotchas we hit, and the patterns that worked. They are descriptive, not prescriptive — this codebase has not yet committed to either model. Read this before designing auth so you don't re-derive the same lessons.
 
 For tactical Supabase patterns (RLS, migrations, storage), see the `supabase-patterns` skill. For backend route/controller/service conventions, see [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md).
 
@@ -8,16 +8,17 @@ For tactical Supabase patterns (RLS, migrations, storage), see the `supabase-pat
 
 ## When to read this
 
-Read this document before:
+Read this before:
 
-- Creating or modifying middleware
-- Creating or modifying the `AuthProvider` client component
-- Implementing sign-in, sign-out, registration, or password-reset flows
-- Adding anonymous user support to an existing app
-- Implementing a data-merge flow between anonymous and registered users
-- Writing tests that involve authenticated or anonymous sessions
+- Choosing an auth model for a new feature area.
+- Creating or modifying middleware.
+- Creating or modifying an auth provider on the client.
+- Implementing sign-in, sign-out, registration, or password-reset flows.
+- Adding anonymous-user support.
+- Implementing a data-merge flow between anonymous and registered users.
+- Writing tests that involve authenticated or anonymous sessions.
 
-The two models below are mutually exclusive. Pick one for the application. Mixing them — for example, doing client-side anonymous bootstrap on top of a standard guarded setup — produces race conditions that are very hard to debug.
+The two models below are mutually exclusive. Pick one per app. Mixing them — for example, doing client-side anonymous bootstrap on top of a standard guarded setup — produces race conditions that are very hard to debug.
 
 ---
 
@@ -543,7 +544,7 @@ Two routes, both standard four-layer (route → controller → service → repos
 - `POST /api/auth/merge-token` — verifies anonymous, issues token. Returns `{ token: string }`.
 - `POST /api/auth/merge-data` — accepts `{ token }`, verifies non-anonymous, performs merge. Returns `{ merged: boolean }`.
 
-The service that performs the merge takes both `routeClient` (to read/write target user's data under RLS) and `adminClient` (to read `merge_tokens` and to delete the anonymous user). See `merge_anonymous_user_into_user_server_route_service.ts` in this project for a reference implementation.
+The service that performs the merge needs both a route-scoped client (to read/write the target user's data under RLS) and an admin client (to read `merge_tokens`, which is service-role only, and to delete the anonymous user via the admin API).
 
 ### Domain-specific merge logic
 

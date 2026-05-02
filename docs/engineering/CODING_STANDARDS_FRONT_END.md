@@ -47,7 +47,7 @@ A component does **not** contain business logic. It delegates to services and re
 
 A service's job is to:
 
-- **Orchestrate flows** – Coordinate multiple steps (e.g. get merge token, sign in, merge data)
+- **Orchestrate flows** – Coordinate multiple steps (e.g. fetch a token, perform an action, finalize)
 - **Call APIs and external systems** – Supabase, API routes, etc.
 - **Transform data** – Validate, map, or aggregate as needed
 - **Return results** – Success/failure with typed return values (see [Errors](#errors-and-service-results) below)
@@ -76,7 +76,7 @@ Route-level loading UI (for example `src/app/[locale]/loading.tsx`) should compo
 
 **Rule.** Wrappers in `f_ui/` must **not** expose `asChild`. Underlying components in `ui/` may still support `asChild` (shadcn / Radix); `f_ui` wrappers do not forward it.
 
-**Pattern.** When one element should look like another (for example a link styled as a button), add `variant` and `size` props on the wrapper and reuse the relevant CVA output—for example `buttonVariants` from [`src/components/ui/button.tsx`](../../src/components/ui/button.tsx). Apply those classes with `cn()` **only when `variant` is set**, so the default remains a plain link or semantic element.
+**Pattern.** When one element should look like another (for example a link styled as a button), add `variant` and `size` props on the wrapper and reuse the relevant CVA output—for example a shared `buttonVariants` function from the underlying `ui/button.tsx`. Apply those classes with `cn()` **only when `variant` is set**, so the default remains a plain link or semantic element.
 
 **Example.** Prefer a single component:
 
@@ -100,19 +100,27 @@ See the engineering decision record in [`docs/engineering/decisions.md`](./decis
 
 ### Where services live
 
-Browser services live in `src/lib/client/`, organized by domain:
+Browser services live in `src/lib/client/<domain>/`, organized by domain (e.g. `src/lib/client/auth/`, `src/lib/client/profile/`). Each service file exports one function and uses the `_browser` suffix in both file and function name.
 
-- [`src/lib/client/auth/login_handler_browser.ts`](../../src/lib/client/auth/login_handler_browser.ts) – Login flow (merge token, sign-in, merge data)
+Pure logic shared between client and server lives in `src/lib/shared/<domain>/` — anything that runs in both environments (validation schemas, domain checks, formatters). No Supabase clients, no React, no `next/*` imports.
 
-Pure logic shared between client and server lives in `src/lib/shared/`:
+Server-only helpers (request parsing, error-to-status mapping, Supabase server clients) live in `src/lib/server/<area>/`.
 
-- [`src/lib/shared/auth/user_is_anonymous.ts`](../../src/lib/shared/auth/user_is_anonymous.ts) – User state checks
+Use **snake_case** file names and **camelCase** exported function names. Example structure:
 
-Server-only helpers (e.g. request parsing, error-to-status mapping) live in `src/lib/server/`:
-
-- [`src/lib/server/nextjs/parse_json_body.ts`](../../src/lib/server/nextjs/parse_json_body.ts) – Request parsing
-
-Use **snake_case** file names and **camelCase** exported function names to match existing modules.
+```
+src/lib/
+  client/
+    auth/
+      perform_sign_in_browser.ts        # exports performSignInBrowser
+      perform_sign_in_browser.test.ts
+  shared/
+    auth/
+      user_is_anonymous.ts              # pure helper, no client
+  server/
+    nextjs/
+      parse_json_body.ts
+```
 
 **Import aliases**: `@client/*` for client code, `@shared/*` for shared code, `@server/*` for server code.
 
@@ -126,11 +134,11 @@ The app uses [`next-intl`](https://next-intl.dev/) with URL-based locale routing
 
 | File | Location | Responsibility |
 |------|----------|----------------|
-| Locale config | [`src/lib/shared/i18n/config.ts`](../../src/lib/shared/i18n/config.ts) | `locales`, `defaultLocale`, `Locale` type (shared between server and client) |
-| Request config | [`src/lib/server/i18n/request.ts`](../../src/lib/server/i18n/request.ts) | `getRequestConfig` — server-only, loads messages per locale |
+| Locale config | `src/lib/shared/i18n/config.ts` | `locales`, `defaultLocale`, `Locale` type (shared between server and client) |
+| Request config | `src/lib/server/i18n/request.ts` | `getRequestConfig` — server-only, loads messages per locale |
 | Translation files | `src/lib/server/i18n/messages/{bg,en}.json` | All translatable strings, organized by namespace |
-| LanguageSwitcher | [`src/lib/client/i18n/LanguageSwitcher.tsx`](../../src/lib/client/i18n/LanguageSwitcher.tsx) | Client component for switching locale |
-| Zod error map | [`src/lib/shared/zod/zod-error-map.ts`](../../src/lib/shared/zod/zod-error-map.ts) | Global `z.config()` that maps Zod issue codes to `validation.*` translation keys |
+| LanguageSwitcher | `src/lib/client/i18n/LanguageSwitcher.tsx` | Client component for switching locale |
+| Zod error map | `src/lib/shared/zod/zod-error-map.ts` | Global `z.config()` that maps Zod issue codes to `validation.*` translation keys |
 
 ### Using translations
 
@@ -160,7 +168,7 @@ Messages are organized into nested namespaces: `metadata`, `common`, `home`, `au
 
 ### Locale-aware routes
 
-`getRouteHref` and `goToRoute` from [`src/lib/shared/routes.ts`](../../src/lib/shared/routes.ts) require a `locale` parameter:
+`getRouteHref` and `goToRoute` from `@shared/routes` (defined in `src/lib/shared/routes.ts`) require a `locale` parameter:
 
 ```ts
 getRouteHref({ route: "profile", locale });
@@ -169,7 +177,7 @@ goToRoute(router, { route: "login", locale });
 
 ### Zod validation messages
 
-A global error map ([`zod-error-map.ts`](../../src/lib/shared/zod/zod-error-map.ts)) maps Zod issue codes to `validation.*` translation keys. `FormMessage` in [`form.tsx`](../../src/components/ui/form.tsx) translates any error starting with `validation.*` via `useTranslations()`.
+A global error map (`src/lib/shared/zod/zod-error-map.ts`) maps Zod issue codes to `validation.*` translation keys. `FormMessage` in `src/components/ui/form.tsx` translates any error starting with `validation.*` via `useTranslations()`.
 
 - **Most schemas need no custom error messages** — the global map covers `required`, `minLength`, `emailInvalid`, `invalidType`, etc.
 - **Per-schema overrides** take priority when the generic message is not specific enough (e.g. avatar upload refinements use `"validation.avatarNotImage"`).
@@ -226,25 +234,65 @@ flowchart LR
 
 ---
 
-### Example: login flow
+### Example: a form-submit flow
 
-**Component** ([`src/components/auth/forms/login-form.tsx`](../../src/components/auth/forms/login-form.tsx)):
+A typical "user fills a form and submits" flow has three pieces. The example below uses a generic `submitOrder` flow; substitute your own domain.
 
-- Renders form fields, button, error div
-- On submit: calls `performLogin` from the login handler with data and dependencies (e.g. `{ data, isAnonymous, supabase }`)
-- On success: shows toast, navigates to profile
-- On failure: sets error state, shows toast
+**Component** (`order-form.tsx`):
 
-**Service** ([`src/lib/client/auth/login_handler_browser.ts`](../../src/lib/client/auth/login_handler_browser.ts)):
+```tsx
+"use client";
 
-- `performLogin` – Gets merge token (if anonymous), signs in with Supabase, merges data
-- `getMergeTokenForAnonymous` – Fetches token from API (best-effort)
-- `mergeDataWithToken` – Calls merge API (best-effort)
+const supabase = createSupabaseBrowserClient();
 
-**Service tests** ([`src/lib/client/auth/login_handler_browser.test.ts`](../../src/lib/client/auth/login_handler_browser.test.ts)):
+export function OrderForm() {
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-- Unit test each function with mocked API and Supabase
-- Assert on behavior: error handling, best-effort merge, correct API calls
+  async function onSubmit(data: OrderFormData) {
+    setSubmitting(true);
+    const result = await submitOrderBrowser({ data, supabase });
+    setSubmitting(false);
+
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    toast.success(t("orderPlaced"));
+    router.push(getRouteHref({ route: "orders", locale }));
+  }
+
+  // ...render fields, button, error div
+}
+```
+
+The component renders, wires the submit handler, displays loading and error state, navigates on success. No business logic.
+
+**Service** (`submit_order_browser.ts`):
+
+```ts
+type SubmitOrderResult =
+  | { success: true; orderId: string }
+  | { success: false; error: string };
+
+export async function submitOrderBrowser(parameters: {
+  data: OrderFormData;
+  supabase: SupabaseBrowserClient;
+}): Promise<SubmitOrderResult> {
+  validateWithSchemaOrThrow(parameters, submitOrderBrowserParametersSchema, "Invalid parameters");
+  const { data } = parameters;
+
+  const response = await apiClient.post("/api/orders", data);
+  if (response.status >= 400) {
+    return { success: false, error: response.data.error ?? "Order failed" };
+  }
+  return { success: true, orderId: response.data.orderId };
+}
+```
+
+The service orchestrates the call, validates inputs, returns a discriminated union. No React. Unit-testable with a mocked `apiClient`.
+
+**Tests**: co-located `submit_order_browser.test.ts`. Mock `apiClient`, assert that the service returns the correct discriminated-union shape for success, validation failure, and HTTP error responses.
 
 ---
 

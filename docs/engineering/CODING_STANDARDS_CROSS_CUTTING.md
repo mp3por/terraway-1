@@ -30,7 +30,7 @@ For **HTTP**, the wire shape is an explicit **API model** (`EntityApi`, e.g. `Pr
 
 ### Zod error map (i18n)
 
-A global error map in [`src/lib/shared/zod/zod-error-map.ts`](../../src/lib/shared/zod/zod-error-map.ts) maps Zod issue codes to `validation.*` translation keys using `z.config({ customError })`. This means **most client-facing schemas do not need custom error messages** — the global map provides them automatically.
+A global error map in `src/lib/shared/zod/zod-error-map.ts` maps Zod issue codes to `validation.*` translation keys using `z.config({ customError })`. This means **most client-facing schemas do not need custom error messages** — the global map provides them automatically.
 
 **Priority chain** (highest to lowest):
 
@@ -88,7 +88,7 @@ Unit tests live **next to** the source file (e.g. `foo.test.ts` beside `foo.ts`)
 ## Errors (high level)
 
 - **Backend** – Repositories, services, and controllers **throw** on failure; the route maps errors to HTTP status via `errorToStatus`.
-- **Frontend** – Parameter validation may throw (same helper as above). **User-visible flows** may instead return a **discriminated union** (e.g. `{ success: false; error: string }`) for expected failures, or use **best-effort** helpers that catch and swallow errors when the UX should continue. Choose deliberately per function; see [login_handler_browser.ts](../../src/lib/client/auth/login_handler_browser.ts) for examples.
+- **Frontend** – Parameter validation may throw (same helper as above). **User-visible flows** may instead return a **discriminated union** (e.g. `{ success: true; data: T } | { success: false; error: string }`) for expected failures, or use **best-effort** helpers that catch and swallow errors when the UX should continue. Choose deliberately per function and keep the choice consistent within a module.
 
 ---
 
