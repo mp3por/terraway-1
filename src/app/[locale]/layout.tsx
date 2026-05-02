@@ -1,12 +1,11 @@
-import { Suspense } from "react";
+import React, { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
-import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageSwitcher } from "@client/i18n/LanguageSwitcher";
 import { locales } from "@shared/i18n/config";
-import Providers from "./providers";
 import type { Metadata } from "next";
 
 const geistSans = Geist({
@@ -57,9 +56,8 @@ export default async function LocaleLayout({
             <div className="fixed top-4 right-4 z-50">
               <LanguageSwitcher />
             </div>
-            <Providers>
-              <main>{children}</main>
-            </Providers>
+
+            <main>{children}</main>
           </NextIntlClientProvider>
           <Toaster />
         </Suspense>
