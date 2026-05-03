@@ -91,3 +91,15 @@ When implementing a plan or multi-step task:
 - Do not add `eslint-disable` or `@ts-ignore` without a clear justification.
 
 When changing a documented pattern, update the relevant doc under `docs/`.
+
+## When a task is ambiguous, architectural, strategic, or underspecified, do not immediately plan or build.
+
+First enter exploration mode:
+- map possible interpretations
+- generate multiple solution paths
+- compare tradeoffs
+- surface assumptions and risks
+- wait for explicit commitment before implementation
+
+Default workflow:
+Explore → Compare → Decide → Plan → Build
