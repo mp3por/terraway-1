@@ -51,7 +51,7 @@ Only `CODING_STANDARDS_CROSS_CUTTING.md` and `decisions.md` are loaded eagerly. 
 | Repositories or providers | `repository-layer` |
 | Backend services (server-route or admin) | `service-layer` |
 | Controllers | `controller-layer` |
-| API route handlers | `route-layer` |
+| API endpoint handlers | `endpoint-layer` |
 | F_UI component wrappers | `f-ui-wrapper` |
 | Browser services | `fe-service-layer` |
 | Supabase migrations / RLS / storage | `supabase-patterns` |

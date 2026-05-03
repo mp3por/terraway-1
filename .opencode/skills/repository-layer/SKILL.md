@@ -23,7 +23,7 @@ File and function names include a suffix for the required Supabase client:
 
 | Suffix | Client type | Import from |
 |--------|-------------|-------------|
-| `_server_route` | `SupabaseServerRouteClient` | `@server/supabase/client_server_route` |
+| `_server_endpoint` | `SupabaseServerEndpointClient` | `@server/supabase/client_server_endpoint` |
 | `_browser` | `SupabaseBrowserClient` | `@client/supabase/client_browser` |
 | `_admin` | `SupabaseAdminClient` | `@server/supabase/client_server_admin` |
 
@@ -44,26 +44,26 @@ Pattern: `from -> select -> eq -> single`. Throws `NotFoundError` on `PGRST116`.
 
 ```typescript
 import { z } from "zod";
-import { SupabaseServerRouteClient } from "@server/supabase/client_server_route";
+import { SupabaseServerEndpointClient } from "@server/supabase/client_server_endpoint";
 import { entityFromDatabase } from "@shared/domain/entity/entity";
 import { NotFoundError } from "@shared/errors/not_found_error";
 import { validateWithSchemaOrThrow } from "@shared/zod/validate_with_schema";
 import type { Entity } from "@shared/domain/entity/entity";
 
-export type GetEntityByIdServerRouteRepositoryParams = {
+export type GetEntityByIdServerEndpointRepositoryParams = {
   entityId: string;
-  client: SupabaseServerRouteClient;
+  client: SupabaseServerEndpointClient;
 };
 
-export const getEntityByIdServerRouteRepositoryParamsSchema = z.object({
+export const getEntityByIdServerEndpointRepositoryParamsSchema = z.object({
   entityId: z.string().min(1, "Entity ID is required"),
-  client: z.custom<SupabaseServerRouteClient>((val) => val != null),
-}) satisfies z.ZodType<GetEntityByIdServerRouteRepositoryParams>;
+  client: z.custom<SupabaseServerEndpointClient>((val) => val != null),
+}) satisfies z.ZodType<GetEntityByIdServerEndpointRepositoryParams>;
 
-export async function getEntityByIdServerRouteRepository(
-  params: GetEntityByIdServerRouteRepositoryParams
+export async function getEntityByIdServerEndpointRepository(
+  params: GetEntityByIdServerEndpointRepositoryParams
 ): Promise<Entity> {
-  validateWithSchemaOrThrow(params, getEntityByIdServerRouteRepositoryParamsSchema, "Invalid parameters");
+  validateWithSchemaOrThrow(params, getEntityByIdServerEndpointRepositoryParamsSchema, "Invalid parameters");
   const { entityId, client } = params;
   const { data: row, error } = await client.from("entities").select("*").eq("id", entityId).single();
 
@@ -83,10 +83,10 @@ export async function getEntityByIdServerRouteRepository(
 Pattern: `from -> select -> eq` (no `.single()`). Returns `Entity[]`.
 
 ```typescript
-export async function findEntitiesByUserIdServerRouteRepository(
-  params: FindEntitiesByUserIdServerRouteRepositoryParams
+export async function findEntitiesByUserIdServerEndpointRepository(
+  params: FindEntitiesByUserIdServerEndpointRepositoryParams
 ): Promise<Entity[]> {
-  validateWithSchemaOrThrow(params, findEntitiesByUserIdServerRouteRepositoryParamsSchema, "Invalid parameters");
+  validateWithSchemaOrThrow(params, findEntitiesByUserIdServerEndpointRepositoryParamsSchema, "Invalid parameters");
   const { userId, client } = params;
   const { data: rows, error } = await client.from("entities").select("*").eq("user_id", userId);
 
@@ -148,10 +148,10 @@ Pattern: `from -> update -> eq`. Returns `void`.
 ```typescript
 import { type EntityWrite, entityWriteSchema, entityWriteToDatabase } from "@shared/domain/entity/entity_write";
 
-export async function updateEntityServerRouteRepository(
-  params: UpdateEntityServerRouteRepositoryParams
+export async function updateEntityServerEndpointRepository(
+  params: UpdateEntityServerEndpointRepositoryParams
 ): Promise<void> {
-  validateWithSchemaOrThrow(params, updateEntityServerRouteRepositoryParamsSchema, "Invalid parameters");
+  validateWithSchemaOrThrow(params, updateEntityServerEndpointRepositoryParamsSchema, "Invalid parameters");
   const { entityId, data, client } = params;
   const updates = entityWriteToDatabase(data);
 
@@ -222,22 +222,22 @@ export async function deleteUserScopedDataAdminProvider(
 ### Throw-on-failure provider
 
 ```typescript
-export async function replaceAvatarServerRouteProvider(
-  params: ReplaceAvatarServerRouteProviderParams
+export async function replaceAvatarServerEndpointProvider(
+  params: ReplaceAvatarServerEndpointProviderParams
 ): Promise<string> {
   validateWithSchemaOrThrow(params, paramsSchema, "Invalid parameters");
-  const { routeClient, userId, file } = params;
+  const { endpointClient, userId, file } = params;
 
   const fileExt = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
   const filePath = `${userId}/avatar.${fileExt}`;
 
-  const { error: removeError } = await routeClient.storage.from(BUCKET).remove(oldPaths);
+  const { error: removeError } = await endpointClient.storage.from(BUCKET).remove(oldPaths);
   if (removeError) throw removeError;
 
-  const { error: uploadError } = await routeClient.storage.from(BUCKET).upload(filePath, file, { upsert: true });
+  const { error: uploadError } = await endpointClient.storage.from(BUCKET).upload(filePath, file, { upsert: true });
   if (uploadError) throw uploadError;
 
-  const { data: { publicUrl } } = routeClient.storage.from(BUCKET).getPublicUrl(filePath);
+  const { data: { publicUrl } } = endpointClient.storage.from(BUCKET).getPublicUrl(filePath);
   return `${publicUrl}?t=${Date.now()}`;
 }
 ```
@@ -334,7 +334,7 @@ function makeMockAdminClient({ data = ["id-1", "id-2"], error = null }: { data?:
 import { Entity } from "@shared/domain/entity/entity";
 import { NotFoundError } from "@shared/errors/not_found_error";
 import { ValidationError } from "@shared/errors/validation_error";
-import { getEntityByIdServerRouteRepository } from "./get_entity_by_id_server_route_repository";
+import { getEntityByIdServerEndpointRepository } from "./get_entity_by_id_server_endpoint_repository";
 
 const validRow = {
   id: "entity-1",
@@ -344,10 +344,10 @@ const validRow = {
 
 // makeMockClient() factory here (see shapes above)
 
-describe("getEntityByIdServerRouteRepository", () => {
+describe("getEntityByIdServerEndpointRepository", () => {
   it("returns an Entity domain instance on success", async () => {
     const mock = makeMockClient();
-    const result = await getEntityByIdServerRouteRepository({
+    const result = await getEntityByIdServerEndpointRepository({
       entityId: "entity-1",
       client: mock as never,
     });
@@ -362,21 +362,21 @@ describe("getEntityByIdServerRouteRepository", () => {
   it("throws NotFoundError when Supabase returns PGRST116", async () => {
     const mock = makeMockClient({ data: null, error: { code: "PGRST116" } });
     await expect(
-      getEntityByIdServerRouteRepository({ entityId: "missing", client: mock as never })
+      getEntityByIdServerEndpointRepository({ entityId: "missing", client: mock as never })
     ).rejects.toThrow(NotFoundError);
   });
 
   it("throws generic error on other Supabase errors", async () => {
     const mock = makeMockClient({ data: null, error: new Error("DB error") });
     await expect(
-      getEntityByIdServerRouteRepository({ entityId: "entity-1", client: mock as never })
+      getEntityByIdServerEndpointRepository({ entityId: "entity-1", client: mock as never })
     ).rejects.toThrow("DB error");
   });
 
   it("throws ValidationError for invalid params", async () => {
     const mock = makeMockClient();
     await expect(
-      getEntityByIdServerRouteRepository({ entityId: "", client: mock as never })
+      getEntityByIdServerEndpointRepository({ entityId: "", client: mock as never })
     ).rejects.toThrow(ValidationError);
   });
 });
@@ -419,7 +419,7 @@ function makeMockAdminClient({
 ### Storage mock factory (upload + getPublicUrl)
 
 ```typescript
-function makeMockRouteClient({
+function makeMockEndpointClient({
   removeError = null,
   uploadError = null,
   publicUrl = "https://storage.example.com/bucket/path",
@@ -456,7 +456,7 @@ function makeMockRouteClient({
 
 1. **One function per file** — file name is snake_case, function name is camelCase
 2. **Params validation first** — `validateWithSchemaOrThrow` as the first line, never use return value
-3. **Client suffix** — `_server_route`, `_browser`, or `_admin` in file and function name
+3. **Client suffix** — `_server_endpoint`, `_browser`, or `_admin` in file and function name
 4. **Dictionary parameters** — single `{ ... }` object
 5. **Mock client matches query chain** — each test builds its own mock matching the exact Supabase method chain
 6. **Cast mock as `never`** — `client: mock as never` to satisfy TypeScript without full type implementation

@@ -2,7 +2,7 @@
 
 These are notes from a previous Supabase + Next.js (App Router) project: the two auth models we evaluated, the gotchas we hit, and the patterns that worked. They are descriptive, not prescriptive — this codebase has not yet committed to either model. Read this before designing auth so you don't re-derive the same lessons.
 
-For tactical Supabase patterns (RLS, migrations, storage), see the `supabase-patterns` skill. For backend route/controller/service conventions, see [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md).
+For tactical Supabase patterns (RLS, migrations, storage), see the `supabase-patterns` skill. For backend endpoint/controller/service conventions, see [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md).
 
 ---
 
@@ -130,7 +130,7 @@ export async function updateSession(
 // src/middleware.ts
 export const config = {
   matcher: [
-    // Exclude API routes (they handle their own auth), static assets,
+    // Exclude API endpoints (they handle their own auth), static assets,
     // images, and well-known public files.
     "/((?!api|_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
@@ -226,7 +226,7 @@ The "navigate first" order matters: if the user is currently on a protected page
 
 3. **Sign-out race** — Always navigate to a public page before awaiting `signOut()`. The protected layout's guard runs on every render and may interfere otherwise.
 
-4. **Matcher** — Excluding `api` is essential. API routes manage their own auth via `createSupabaseServerRouteClient`. Running middleware on them duplicates work and can rewrite cookies unexpectedly.
+4. **Matcher** — Excluding `api` is essential. API endpoints manage their own auth via `createSupabaseServerEndpointClient`. Running middleware on them duplicates work and can rewrite cookies unexpectedly.
 
 5. **`getUser()` errors** — Treat `error` separate from `user === null`. An error means Supabase is unreachable or the refresh token is invalid; null with no error means there is genuinely no session.
 
@@ -403,7 +403,7 @@ The cleanest implementation is **server-side atomic sign-out**: a route handler 
 ```ts
 // src/app/api/auth/sign-out/route.ts (sketch)
 export async function POST() {
-  const { supabase, applyCookies } = await createSupabaseServerRouteClientOrThrow();
+  const { supabase, applyCookies } = await createSupabaseServerEndpointClientOrThrow();
   await supabase.auth.signOut();
   await supabase.auth.signInAnonymously();
   return applyCookies(jsonOk({ success: true }));
@@ -537,14 +537,14 @@ Anonymous user clicks "Sign in" or "Register"
 
 **Best-effort on the client**: the merge step should not block the user. If issuing the token fails, sign-in still proceeds (the user just doesn't get their anonymous data). If the merge call fails after sign-in, the user is still signed in — log the error, optionally retry, but don't show an error that says "sign-in failed."
 
-### Routes
+### Endpoints
 
-Two routes, both standard four-layer (route → controller → service → repository):
+Two endpoints, both standard four-layer (endpoint → controller → service → repository):
 
 - `POST /api/auth/merge-token` — verifies anonymous, issues token. Returns `{ token: string }`.
 - `POST /api/auth/merge-data` — accepts `{ token }`, verifies non-anonymous, performs merge. Returns `{ merged: boolean }`.
 
-The service that performs the merge needs both a route-scoped client (to read/write the target user's data under RLS) and an admin client (to read `merge_tokens`, which is service-role only, and to delete the anonymous user via the admin API).
+The service that performs the merge needs both an endpoint-scoped client (to read/write the target user's data under RLS) and an admin client (to read `merge_tokens`, which is service-role only, and to delete the anonymous user via the admin API).
 
 ### Domain-specific merge logic
 
@@ -600,10 +600,10 @@ Tests must exercise the auth flow without manual UI interaction for setup. The h
 
 ## Cross-references
 
-- [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md) — Four-layer architecture (route → controller → service → repository) used by all auth API routes.
+- [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md) — Four-layer architecture (endpoint → controller → service → repository) used by all auth API endpoints.
 - [CODING_STANDARDS_FRONT_END.md](./CODING_STANDARDS_FRONT_END.md) — Component–Service architecture used by sign-in/sign-out browser services.
 - [CODING_STANDARDS_CROSS_CUTTING.md](./CODING_STANDARDS_CROSS_CUTTING.md) — Zod validation, parameter schemas, error handling.
 - [TESTING_PHILOSOPHY.md](./TESTING_PHILOSOPHY.md) — Three-layer coverage model and the role of E2E and API integration tests.
 - `supabase-patterns` skill — RLS policy authoring, migration conventions, storage setup.
-- `route-layer` skill — Route handler patterns including `applyCookies` wrapping.
-- `service-layer` skill — Service patterns for both `_server_route` and `_admin` services.
+- `endpoint-layer` skill — Endpoint handler patterns including `applyCookies` wrapping.
+- `service-layer` skill — Service patterns for both `_server_endpoint` and `_admin` services.

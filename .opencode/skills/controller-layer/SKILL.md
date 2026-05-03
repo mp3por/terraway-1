@@ -13,7 +13,7 @@ Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Controller Pa
 
 Every controller file follows this layout:
 
-1. **Params type** — exported, describes inputs (`routeClient`, optionally `request` for body-parsing controllers, or `adminClient` for admin/cron controllers)
+1. **Params type** — exported, describes inputs (`endpointClient`, optionally `request` for body-parsing controllers, or `adminClient` for admin/cron controllers)
 2. **Params schema** — validates params, `satisfies z.ZodType<ParamsType>`
 3. **Function** — `validateWithSchemaOrThrow` as first line, parse body if needed, get user, call service, return result
 
@@ -21,12 +21,12 @@ Every controller file follows this layout:
 
 | Variant | Params | Body | Auth | Example |
 |---------|--------|------|------|---------|
-| **Body-parsing** | `{ routeClient, request }` | Parses `request.json()`, validates with form/body schema | Gets current user via `getCurrentAuthUserServerRouteRepository` | `registerController`, `updateProfileController` |
-| **No-body** | `{ routeClient }` or `{ adminClient }` | None | Gets current user (if route) or skips (if admin/cron) | `getProfileController`, `cleanupAnonymousUsersController` |
+| **Body-parsing** | `{ endpointClient, request }` | Parses `request.json()`, validates with form/body schema | Gets current user via `getCurrentAuthUserServerEndpointRepository` | `registerController`, `updateProfileController` |
+| **No-body** | `{ endpointClient }` or `{ adminClient }` | None | Gets current user (if endpoint) or skips (if admin/cron) | `getProfileController`, `cleanupAnonymousUsersController` |
 
 ### Naming
 
-Controllers are coupled to the route. Route name is acceptable (e.g. `mergeDataController` for `POST /api/auth/merge-data`).
+Controllers are coupled to the endpoint. Endpoint name is acceptable (e.g. `mergeDataController` for `POST /api/auth/merge-data`).
 
 ### Body parsing pattern
 
@@ -48,17 +48,17 @@ The body schema is either a shared form data schema from `@shared/validations/` 
 
 ### Auth user retrieval
 
-Controllers that need the current user call `getCurrentAuthUserServerRouteRepository` directly:
+Controllers that need the current user call `getCurrentAuthUserServerEndpointRepository` directly:
 
 ```typescript
-const user = await getCurrentAuthUserServerRouteRepository({ client: routeClient });
+const user = await getCurrentAuthUserServerEndpointRepository({ client: endpointClient });
 ```
 
 This is the one case where controllers reach into the repository layer. Auth/identity checks like `userIsNotAnonymousOrThrow` belong in the service, not the controller.
 
 ### Admin controllers
 
-Admin/cron controllers receive `adminClient` instead of `routeClient` and do not parse bodies or get users:
+Admin/cron controllers receive `adminClient` instead of `endpointClient` and do not parse bodies or get users:
 
 ```typescript
 export type CleanupControllerParams = {
@@ -75,27 +75,27 @@ export type CleanupControllerParams = {
 ```typescript
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { getCurrentAuthUserServerRouteRepository } from "@server/repositories/user/get_current_auth_user_server_route_repository";
-import { updateEntityServerRouteService } from "@server/services/entity/update_entity_server_route_service";
-import { type SupabaseServerRouteClient } from "@server/supabase/client_server_route";
+import { getCurrentAuthUserServerEndpointRepository } from "@server/repositories/user/get_current_auth_user_server_endpoint_repository";
+import { updateEntityServerEndpointService } from "@server/services/entity/update_entity_server_endpoint_service";
+import { type SupabaseServerEndpointClient } from "@server/supabase/client_server_endpoint";
 import { ValidationError } from "@shared/errors/validation_error";
 import { entityFormDataSchema, type EntityFormData } from "@shared/validations/entity_form_data_schema";
 import { validateWithSchemaOrThrow } from "@shared/zod/validate_with_schema";
 import type { Entity } from "@shared/domain/entity/entity";
 
 export type UpdateEntityControllerParams = {
-  routeClient: SupabaseServerRouteClient;
+  endpointClient: SupabaseServerEndpointClient;
   request: NextRequest;
 };
 
 const updateEntityControllerParamsSchema = z.object({
-  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
+  endpointClient: z.custom<SupabaseServerEndpointClient>((val) => val != null),
   request: z.custom<NextRequest>((val) => val != null),
 }) satisfies z.ZodType<UpdateEntityControllerParams>;
 
 export async function updateEntityController(params: UpdateEntityControllerParams): Promise<{ entity: Entity }> {
   validateWithSchemaOrThrow(params, updateEntityControllerParamsSchema, "Invalid parameters");
-  const { routeClient, request } = params;
+  const { endpointClient, request } = params;
 
   let body: unknown;
   try {
@@ -108,45 +108,45 @@ export async function updateEntityController(params: UpdateEntityControllerParam
 
   const { field1, field2 } = body as EntityFormData;
 
-  const user = await getCurrentAuthUserServerRouteRepository({ client: routeClient });
+  const user = await getCurrentAuthUserServerEndpointRepository({ client: endpointClient });
 
-  const { entity } = await updateEntityServerRouteService({
+  const { entity } = await updateEntityServerEndpointService({
     field1,
     field2,
     user,
-    routeClient,
+    endpointClient,
   });
 
   return { entity };
 }
 ```
 
-### No-body controller (route client)
+### No-body controller (endpoint client)
 
 ```typescript
 import { z } from "zod";
-import { getCurrentAuthUserServerRouteRepository } from "@server/repositories/user/get_current_auth_user_server_route_repository";
-import { getEntityServerRouteService } from "@server/services/entity/get_entity_server_route_service";
-import { type SupabaseServerRouteClient } from "@server/supabase/client_server_route";
+import { getCurrentAuthUserServerEndpointRepository } from "@server/repositories/user/get_current_auth_user_server_endpoint_repository";
+import { getEntityServerEndpointService } from "@server/services/entity/get_entity_server_endpoint_service";
+import { type SupabaseServerEndpointClient } from "@server/supabase/client_server_endpoint";
 import { validateWithSchemaOrThrow } from "@shared/zod/validate_with_schema";
 import type { Entity } from "@shared/domain/entity/entity";
 
 export type GetEntityControllerParams = {
-  routeClient: SupabaseServerRouteClient;
+  endpointClient: SupabaseServerEndpointClient;
 };
 
 const getEntityControllerParamsSchema = z.object({
-  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
+  endpointClient: z.custom<SupabaseServerEndpointClient>((val) => val != null),
 }) satisfies z.ZodType<GetEntityControllerParams>;
 
 export async function getEntityController(params: GetEntityControllerParams): Promise<{ entity: Entity }> {
   validateWithSchemaOrThrow(params, getEntityControllerParamsSchema, "Invalid parameters");
-  const { routeClient } = params;
+  const { endpointClient } = params;
 
-  const user = await getCurrentAuthUserServerRouteRepository({ client: routeClient });
+  const user = await getCurrentAuthUserServerEndpointRepository({ client: endpointClient });
 
-  const entity = await getEntityServerRouteService({
-    routeClient,
+  const entity = await getEntityServerEndpointService({
+    endpointClient,
     user,
   });
 
@@ -184,7 +184,7 @@ export async function cleanupEntityController(params: CleanupEntityControllerPar
 
 ### vi.hoisted() + vi.mock() wiring pattern
 
-Controllers are tested by mocking their service(s) and `getCurrentAuthUserServerRouteRepository`. The pattern is the same as services:
+Controllers are tested by mocking their service(s) and `getCurrentAuthUserServerEndpointRepository`. The pattern is the same as services:
 
 1. **Domain fixtures** — construct real domain instances BEFORE mocks
 2. **`vi.hoisted()`** — declare mock functions
@@ -197,7 +197,7 @@ Controllers are tested by mocking their service(s) and `getCurrentAuthUserServer
  * controllerName Tests
  *
  * Tests the controller that [does what].
- * Mocks: getCurrentAuthUserServerRouteRepository, serviceFunction
+ * Mocks: getCurrentAuthUserServerEndpointRepository, serviceFunction
  * Verifies:
  * - [Key behavior 1]
  * - [Key behavior 2]
@@ -226,7 +226,7 @@ const mockUser = new AuthUser({
   newEmail: null,
 });
 
-const fakeRouteClient = {} as never;
+const fakeEndpointClient = {} as never;
 
 // Hoist mock functions
 const { mockGetUser, mockService } = vi.hoisted(() => ({
@@ -235,12 +235,12 @@ const { mockGetUser, mockService } = vi.hoisted(() => ({
 }));
 
 // Wire mocks to module paths
-vi.mock("@server/repositories/user/get_current_auth_user_server_route_repository", () => ({
-  getCurrentAuthUserServerRouteRepository: mockGetUser,
+vi.mock("@server/repositories/user/get_current_auth_user_server_endpoint_repository", () => ({
+  getCurrentAuthUserServerEndpointRepository: mockGetUser,
 }));
 
-vi.mock("@server/services/entity/get_entity_server_route_service", () => ({
-  getEntityServerRouteService: mockService,
+vi.mock("@server/services/entity/get_entity_server_endpoint_service", () => ({
+  getEntityServerEndpointService: mockService,
 }));
 
 // Import SUT after mocks
@@ -272,7 +272,7 @@ Unlike services where repos are mocked, controller tests exercise the real body 
 ### Fake clients
 
 ```typescript
-const fakeRouteClient = {} as never;
+const fakeEndpointClient = {} as never;
 const fakeAdminClient = {} as never;
 ```
 
@@ -289,40 +289,40 @@ describe("updateEntityController", () => {
   // Happy path
   it("returns { entity } from service", async () => {
     const result = await updateEntityController({
-      routeClient: fakeRouteClient,
+      endpointClient: fakeEndpointClient,
       request: makeRequest({ field1: "value", field2: "value" }) as never,
     });
     expect(result).toEqual({ entity: mockEntity });
   });
 
   // Delegation — service called with correct params
-  it("calls service with parsed body fields, user, and routeClient", async () => {
+  it("calls service with parsed body fields, user, and endpointClient", async () => {
     await updateEntityController({
-      routeClient: fakeRouteClient,
+      endpointClient: fakeEndpointClient,
       request: makeRequest({ field1: "value", field2: "value" }) as never,
     });
     expect(mockService).toHaveBeenCalledWith({
       field1: "value",
       field2: "value",
       user: mockUser,
-      routeClient: fakeRouteClient,
+      endpointClient: fakeEndpointClient,
     });
   });
 
   // Auth delegation
-  it("gets the current user from route client", async () => {
+  it("gets the current user from endpoint client", async () => {
     await updateEntityController({
-      routeClient: fakeRouteClient,
+      endpointClient: fakeEndpointClient,
       request: makeRequest({ field1: "value", field2: "value" }) as never,
     });
-    expect(mockGetUser).toHaveBeenCalledWith({ client: fakeRouteClient });
+    expect(mockGetUser).toHaveBeenCalledWith({ client: fakeEndpointClient });
   });
 
   // Invalid body (schema validation fails)
   it("throws ValidationError on invalid body (missing fields)", async () => {
     await expect(
       updateEntityController({
-        routeClient: fakeRouteClient,
+        endpointClient: fakeEndpointClient,
         request: makeRequest({}) as never,
       })
     ).rejects.toThrow(ValidationError);
@@ -332,7 +332,7 @@ describe("updateEntityController", () => {
   it("throws ValidationError when request.json() fails", async () => {
     await expect(
       updateEntityController({
-        routeClient: fakeRouteClient,
+        endpointClient: fakeEndpointClient,
         request: makeInvalidRequest() as never,
       })
     ).rejects.toThrow(ValidationError);
@@ -341,7 +341,7 @@ describe("updateEntityController", () => {
   // Invalid controller params
   it("throws ValidationError on invalid controller params", async () => {
     await expect(
-      updateEntityController({ routeClient: null, request: null } as never)
+      updateEntityController({ endpointClient: null, request: null } as never)
     ).rejects.toThrow(ValidationError);
   });
 });
@@ -358,8 +358,8 @@ describe("getEntityController", () => {
   });
 
   it("returns { entity } from service", async () => { ... });
-  it("gets the current user from route client", async () => { ... });
-  it("calls service with routeClient and user", async () => { ... });
+  it("gets the current user from endpoint client", async () => { ... });
+  it("calls service with endpointClient and user", async () => { ... });
   it("throws when auth fails", async () => { ... });
   it("throws ValidationError on invalid params", async () => { ... });
 });
@@ -389,7 +389,7 @@ describe("cleanupEntityController", () => {
 2. **Params validation first** — `validateWithSchemaOrThrow` as first line, never use return value
 3. **Body parsing in try-catch** — throw `ValidationError("Invalid request body", [])` on parse failure
 4. **Real validation schemas exercised** — controller tests do NOT mock body schemas
-5. **Auth in controllers, auth checks in services** — controllers call `getCurrentAuthUserServerRouteRepository`; identity checks like `userIsNotAnonymousOrThrow` belong in the service
+5. **Auth in controllers, auth checks in services** — controllers call `getCurrentAuthUserServerEndpointRepository`; identity checks like `userIsNotAnonymousOrThrow` belong in the service
 6. **vi.hoisted() ordering** — domain fixtures before hoisted block, hoisted block before vi.mock(), import SUT last
 7. **Two request helpers** — `makeRequest(body)` for valid JSON, `makeInvalidRequest()` for parse failure
 8. **Fake clients** — `{} as never` since services are mocked

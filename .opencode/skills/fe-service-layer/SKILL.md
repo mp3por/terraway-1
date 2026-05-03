@@ -7,7 +7,7 @@ description: Load this skill when creating or modifying browser services — API
 
 Full reference: `docs/engineering/CODING_STANDARDS_FRONT_END.md` § Service responsibilities, Where services live.
 
-> **Scope**: This skill covers **browser services** in `src/lib/client/`. For backend services (`_server_route`, `_admin`), load the `service-layer` skill instead.
+> **Scope**: This skill covers **browser services** in `src/lib/client/`. For backend services (`_server_endpoint`, `_admin`), load the `service-layer` skill instead.
 
 ## Browser service implementation
 
@@ -69,7 +69,7 @@ export async function mergeDataWithToken(parameters: MergeDataWithTokenParams): 
 
 ### API client usage
 
-Browser services call backend API routes via `apiClient` (axios instance) from `@client/api/client`:
+Browser services call backend API endpoints via `apiClient` (axios instance) from `@client/api/client`:
 
 ```typescript
 import { apiClient, getApiErrorMessage } from "@client/api/client";
@@ -109,7 +109,7 @@ const performLoginParamsSchema = z.object({
 
 ### Consuming API responses with domain models
 
-When an API route returns a domain entity, use the `*FromApi` function to reconstruct the domain instance:
+When an API endpoint returns a domain entity, use the `*FromApi` function to reconstruct the domain instance:
 
 ```typescript
 import { profileFromApi, type ProfileApi } from "@shared/domain/profile/profile_api";

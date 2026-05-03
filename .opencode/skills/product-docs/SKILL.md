@@ -220,8 +220,8 @@ This system incorporates Shape Up principles:
 |---------|-------------|--------|
 | *e.g. Email registration* | `auth_feature.md` | new |
 
-### API routes to test
-<!-- List new or significantly changed API routes. `/plan` reads this to generate API integration test steps. -->
+### API endpoints to test
+<!-- List new or significantly changed API endpoints. `/plan` reads this to generate API integration test steps. -->
 <!-- The Test Strategy section connects product requirements to test coverage. `/plan` uses it to generate e2e and API integration test steps automatically. -->
 
 - *None yet*

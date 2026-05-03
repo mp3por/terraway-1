@@ -136,7 +136,7 @@ export const entityApiSchema = z.object({
   updatedAt: z.string(),
 }) satisfies z.ZodType<EntityApi>;
 
-// Domain → API (route uses this before jsonOk)
+// Domain → API (endpoint uses this before jsonOk)
 export function entityToApi(entity: Entity): EntityApi {
   return {
     id: entity.id,

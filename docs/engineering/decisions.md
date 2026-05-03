@@ -12,6 +12,10 @@ Each entry is a short rule with context. Grouped by domain.
 - **Use `useSignals()` hook, not `withSignals` HOC** — The HOC adds naming indirection (`FooInner`/`Foo`), complicates testing with module-evaluation-time assertions, and wraps a single hook call for no benefit. Call `useSignals()` directly in each component. (2026-04-12)
 - **Don't create thin wrappers around f_ui wrappers** — Just use the f_ui component with layout at the call site. Example: `loading.tsx` uses `FSpinner` directly with centering classes instead of a `Loader` wrapper component. (2026-04-12)
 
+## Naming
+
+- **Use "endpoint" for HTTP API handlers; "route" is reserved for page navigation** — Backend HTTP handlers (under `src/app/api/**`) and their supporting layers (controllers, services, repositories, Supabase client) use the `endpoint` term. The `route` term is kept only where Next.js or `next-intl` require it: the literal `route.ts` filename under `src/app/api/**`, `@shared/routes/` page-navigation builders, and `next-intl`'s `defineRouting` / `routing.ts`. The four-layer architecture is now Endpoint → Controller → Service → Repository, suffixes are `_server_endpoint` (e.g. `getProfileByIdServerEndpointRepository`), the Supabase API-context client is `SupabaseServerEndpointClient` (`createSupabaseServerEndpointClientOrThrow`, parameter name `endpointClient`), and endpoint response interfaces use the `Endpoint` infix (e.g. `RegisterEndpointResponseDataSuccess`, `RegisterEndpointResponseDataError`). This avoids overloading "route" between two unrelated concepts (HTTP handler vs. user-facing URL). (2026-05-03)
+
 ## Database & Auth
 
 *(No entries yet)*

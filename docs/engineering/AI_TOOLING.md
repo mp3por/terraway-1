@@ -94,7 +94,7 @@ Skills are loaded on-demand when the agent encounters a relevant task. They prov
 | `repository-layer` | Creating or modifying repositories and providers | CRUD query chain patterns (GET/FIND/CREATE/UPDATE/DELETE), provider patterns (best-effort and throw-on-failure), mock client factories, test templates per CRUD pattern |
 | `service-layer` | Creating or modifying backend services | Business logic orchestration, params schema composition from shared schemas, auth checks, optimistic update with rollback, vi.hoisted() test wiring, AuthUser factories, call order and rollback testing |
 | `controller-layer` | Creating or modifying controllers | Body-parsing and no-body controller patterns, request helpers, admin/cron controller pattern, test templates with real validation schema exercise |
-| `route-layer` | Creating or modifying API route handlers | Standard route pattern (two try-catch, applyCookies), admin/cron route pattern (CRON_SECRET), response interface naming, no unit tests |
+| `endpoint-layer` | Creating or modifying API endpoint handlers | Standard endpoint pattern (two try-catch, applyCookies), admin/cron endpoint pattern (CRON_SECRET), response interface naming, no unit tests |
 | `fe-service-layer` | Creating or modifying browser services | Discriminated union returns, apiClient + getApiErrorMessage, best-effort patterns, SupabaseBrowserClient injection, spy-wrap validation in tests |
 | `f-ui-wrapper` | Creating or modifying F_UI wrappers | Three pattern variants (simple, interactive, ref-forwarding), testid prop, cn() usage, variant forwarding, mocked base component test templates |
 
@@ -132,7 +132,7 @@ Cursor rules are `.mdc` files in `.cursor/rules/`. They activate based on glob p
 | `repository-layer.mdc` | `**/repositories/**`, `**/providers/**` | Repository and provider code | CRUD query chains, mock client factories, test templates per pattern, provider storage patterns |
 | `service-layer.mdc` | `**/services/**` | Service code | Backend service orchestration, params schema composition, vi.hoisted() test wiring, AuthUser factories, rollback testing |
 | `controller-layer.mdc` | `**/controllers/**` | Controller code | Body-parsing and no-body patterns, request helpers, real validation schema exercise in tests |
-| `route-layer.mdc` | `**/app/api/**` | Route handlers | Standard and admin/cron route patterns, response interfaces, applyCookies, no unit tests |
+| `endpoint-layer.mdc` | `**/app/api/**` | Endpoint handlers | Standard and admin/cron endpoint patterns, response interfaces, applyCookies, no unit tests |
 | `domain-modeling.mdc` | `**/shared/domain/**` | Domain models | Read/write/API model patterns, test templates for all three model types, fixture strategy |
 | `fe-service-layer.mdc` | `**/lib/client/**` | Browser services | Discriminated union returns, apiClient usage, best-effort patterns, SupabaseBrowserClient injection |
 | `f-ui-wrapper.mdc` | `**/lib/client/components/**` | F_UI wrappers | testid prop, variant forwarding, cn() usage, forwardRef, mocked base component tests |
@@ -192,7 +192,7 @@ Every AI configuration file in the project:
 | `.opencode/skills/repository-layer/SKILL.md` | OpenCode | Repository and provider layer skill |
 | `.opencode/skills/service-layer/SKILL.md` | OpenCode | Service layer skill |
 | `.opencode/skills/controller-layer/SKILL.md` | OpenCode | Controller layer skill |
-| `.opencode/skills/route-layer/SKILL.md` | OpenCode | Route layer skill |
+| `.opencode/skills/endpoint-layer/SKILL.md` | OpenCode | Endpoint layer skill |
 | `.opencode/skills/fe-service-layer/SKILL.md` | OpenCode | Frontend service layer skill (browser services) |
 | `.opencode/skills/f-ui-wrapper/SKILL.md` | OpenCode | F_UI wrapper skill |
 | `.cursor/rules/project-rules.mdc` | Cursor | Always-on cross-cutting rules |
@@ -204,7 +204,7 @@ Every AI configuration file in the project:
 | `.cursor/rules/repository-layer.mdc` | Cursor | Repository and provider layer rules |
 | `.cursor/rules/service-layer.mdc` | Cursor | Service layer rules |
 | `.cursor/rules/controller-layer.mdc` | Cursor | Controller layer rules |
-| `.cursor/rules/route-layer.mdc` | Cursor | Route layer rules |
+| `.cursor/rules/endpoint-layer.mdc` | Cursor | Endpoint layer rules |
 | `.cursor/rules/domain-modeling.mdc` | Cursor | Domain modeling rules |
 | `.cursor/rules/fe-service-layer.mdc` | Cursor | Frontend service layer rules (browser services) |
 | `.cursor/rules/f-ui-wrapper.mdc` | Cursor | F_UI wrapper rules |

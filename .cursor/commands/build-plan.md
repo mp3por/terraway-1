@@ -67,7 +67,7 @@ Before writing any code:
    - **Repositories or providers** → `.cursor/rules/repository-layer.mdc`
    - **Services** → `.cursor/rules/service-layer.mdc`
    - **Controllers** → `.cursor/rules/controller-layer.mdc`
-   - **Routes** → `.cursor/rules/route-layer.mdc`
+   - **Endpoints** → `.cursor/rules/endpoint-layer.mdc`
    - **Supabase** → `.cursor/rules/supabase.mdc`
 4. Implement the code changes described in the step.
 5. Run the **Verify** command(s) specified in the step. If verification fails, fix the issues before proceeding.

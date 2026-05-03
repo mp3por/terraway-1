@@ -24,7 +24,7 @@ Providers are grouped by **domain** (like services), not by entity (unlike repos
 
 ## Client suffix in name
 
-`_server_route` | `_browser` | `_admin` — matches the Supabase client type the function requires.
+`_server_endpoint` | `_browser` | `_admin` — matches the Supabase client type the function requires.
 
 ## Two error modes
 

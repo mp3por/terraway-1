@@ -204,9 +204,9 @@ Always add a comment at the top of the test file explaining what is being tested
 
 Each test type proves something different. Understanding these boundaries prevents duplication and keeps tests focused.
 
-- **E2E browser tests (Playwright)** prove that multi-step user journeys work end-to-end: navigate to a page, fill forms, submit, verify outcomes (redirects, persisted data, session state). They exercise the full stack — real components, real API routes, real database. They do **not** prove page rendering or component structure; unit tests (component tests and dependency tests) already cover that.
+- **E2E browser tests (Playwright)** prove that multi-step user journeys work end-to-end: navigate to a page, fill forms, submit, verify outcomes (redirects, persisted data, session state). They exercise the full stack — real components, real API endpoints, real database. They do **not** prove page rendering or component structure; unit tests (component tests and dependency tests) already cover that.
 
-- **API integration tests (Vitest)** prove that API routes return correct HTTP responses and produce correct database state for authenticated requests. They make real HTTP calls against the built Next.js app and query the database directly to verify side effects. They do **not** test business logic in isolation; service unit tests cover that.
+- **API integration tests (Vitest)** prove that API endpoints return correct HTTP responses and produce correct database state for authenticated requests. They make real HTTP calls against the built Next.js app and query the database directly to verify side effects. They do **not** test business logic in isolation; service unit tests cover that.
 
 - **Unit tests (Vitest)** prove that individual functions and components behave correctly in isolation. Services are tested with mocked dependencies. Components are tested for correct delegation, configuration, and structure. They do **not** prove that the full system works together; e2e and API integration tests cover that.
 
@@ -216,8 +216,8 @@ Each test type proves something different. Understanding these boundaries preven
 |-------------|-----------|----------------------|-------------------|
 | New/changed service logic | Always | No | No |
 | New/changed component | Always | No | No |
-| New/changed API route | Service unit tests | Always | Only if route is part of a critical user journey |
-| New user-facing page/flow | Component tests | Only if page calls API routes | Only if flow is listed as a Critical User Journey in a feature file |
+| New/changed API endpoint | Service unit tests | Always | Only if endpoint is part of a critical user journey |
+| New user-facing page/flow | Component tests | Only if page calls API endpoints | Only if flow is listed as a Critical User Journey in a feature file |
 | Bug fix | Regression test for the fix | If the bug was in HTTP behavior | If the bug was in a user journey |
 
 ### E2E tests verify journeys, not pages
@@ -242,7 +242,7 @@ Test cases come from **Critical User Journeys** defined in feature files (`docs/
 Test coverage for e2e and API integration tests traces back to product requirements through a four-step chain:
 
 1. **Feature file** (`docs/product/features/<feature>.md`) — Defines all Critical User Journeys for the feature. Journeys are stable across versions.
-2. **Version spec** (`docs/product/specs/<major-version>/<spec>.md`) — Contains a "Test Strategy" section that selects which journeys are affected by this version (new/modified/unchanged) and which API routes need integration tests.
+2. **Version spec** (`docs/product/specs/<major-version>/<spec>.md`) — Contains a "Test Strategy" section that selects which journeys are affected by this version (new/modified/unchanged) and which API endpoints need integration tests.
 3. **Plan** (`docs/product/specs/<major-version>/<spec>-plan.md`) — The `/plan` command reads the spec's Test Strategy and generates e2e and API integration test steps automatically (see `/plan` Rules 14-15).
 4. **Implementation** — The `/build-plan` command executes the plan steps, including writing the actual test files.
 

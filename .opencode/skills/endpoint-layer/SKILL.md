@@ -1,73 +1,73 @@
 ---
-name: route-layer
-description: Load this skill when creating or modifying API route handlers — standard and admin/cron patterns, response interfaces, error handling, applyCookies wrapping.
+name: endpoint-layer
+description: Load this skill when creating or modifying API endpoint handlers — standard and admin/cron patterns, response interfaces, error handling, applyCookies wrapping.
 ---
 
-# Route Layer Patterns
+# Endpoint Layer Patterns
 
-Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Route Handler Pattern.
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Endpoint Pattern.
 
-## Route implementation
+## Endpoint implementation
 
-### No tests for routes
+### No tests for endpoints
 
-Routes are thin HTTP boundary functions. They are NOT unit tested — they are covered by E2E tests. Route logic is minimal: create client, call controller, handle errors, return JSON.
+Endpoints are thin HTTP boundary functions. They are NOT unit tested — they are covered by E2E tests. Endpoint logic is minimal: create client, call controller, handle errors, return JSON.
 
-### Two route patterns
+### Two endpoint patterns
 
 | Pattern | Use case | Auth | Client | Cookies |
 |---------|----------|------|--------|---------|
-| **Standard** | User-facing API endpoints | Session from cookies | `createSupabaseServerRouteClientOrThrow` | `applyCookies` wraps both success and error |
+| **Standard** | User-facing API endpoints | Session from cookies | `createSupabaseServerEndpointClientOrThrow` | `applyCookies` wraps both success and error |
 | **Admin/cron** | Background jobs, triggers | Secret-based (header) | `createSupabaseAdminClientOrThrow` | No `applyCookies` |
 
 ### Response interface naming
 
 ```typescript
-export interface VerbEntityResponseDataSuccess extends ApiOk<{
+export interface VerbEntityEndpointResponseDataSuccess extends ApiOk<{
   entity: EntityApi;
 }> {}
 
-export interface VerbEntityResponseDataError extends ApiErr {}
+export interface VerbEntityEndpointResponseDataError extends ApiErr {}
 ```
 
-Examples: `RegisterUserResponse`, `GetProfileResponseDataSuccess`, `CleanupAnonymousUsersResponseDataSuccess`.
+Examples: `RegisterUserEndpointResponseDataSuccess`, `GetProfileEndpointResponseDataSuccess`, `CleanupAnonymousUsersEndpointResponseDataSuccess`.
 
 ---
 
-## Standard route template
+## Standard endpoint template
 
-Two try-catch blocks. First creates the route client; second calls the controller. `applyCookies` wraps both success and error responses in the second block.
+Two try-catch blocks. First creates the endpoint client; second calls the controller. `applyCookies` wraps both success and error responses in the second block.
 
 ```typescript
 import type { NextRequest } from "next/server";
 import { entityController } from "@server/controllers/entity/entity_controller";
 import { type ApiErr, type ApiOk, jsonFail, jsonOk } from "@server/nextjs/api_response";
 import { errorToStatus } from "@server/nextjs/error_to_status";
-import { createSupabaseServerRouteClientOrThrow } from "@server/supabase/client_server_route";
+import { createSupabaseServerEndpointClientOrThrow } from "@server/supabase/client_server_endpoint";
 import { entityToApi, type EntityApi } from "@shared/domain/entity/entity_api";
 
-export interface GetEntityResponseDataSuccess extends ApiOk<{
+export interface GetEntityEndpointResponseDataSuccess extends ApiOk<{
   entity: EntityApi;
 }> {}
 
-export interface GetEntityResponseDataError extends ApiErr {}
+export interface GetEntityEndpointResponseDataError extends ApiErr {}
 
 export async function GET(_request: NextRequest) {
-  let routeClientResult: Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>;
+  let endpointClientResult: Awaited<ReturnType<typeof createSupabaseServerEndpointClientOrThrow>>;
   try {
-    routeClientResult = await createSupabaseServerRouteClientOrThrow();
+    endpointClientResult = await createSupabaseServerEndpointClientOrThrow();
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return jsonFail(err, errorToStatus(err));
   }
 
-  const { supabase, applyCookies } = routeClientResult;
+  const { supabase, applyCookies } = endpointClientResult;
 
   try {
     const result = await entityController({
-      routeClient: supabase,
+      endpointClient: supabase,
     });
-    return applyCookies(jsonOk<GetEntityResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
+    return applyCookies(jsonOk<GetEntityEndpointResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return applyCookies(jsonFail(err, errorToStatus(err)));
@@ -81,22 +81,22 @@ When the controller needs the request body, pass `request` to the controller:
 
 ```typescript
 export async function POST(request: NextRequest) {
-  let routeClientResult: Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>;
+  let endpointClientResult: Awaited<ReturnType<typeof createSupabaseServerEndpointClientOrThrow>>;
   try {
-    routeClientResult = await createSupabaseServerRouteClientOrThrow();
+    endpointClientResult = await createSupabaseServerEndpointClientOrThrow();
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return jsonFail(err, errorToStatus(err));
   }
 
-  const { supabase, applyCookies } = routeClientResult;
+  const { supabase, applyCookies } = endpointClientResult;
 
   try {
     const result = await entityController({
-      routeClient: supabase,
+      endpointClient: supabase,
       request,
     });
-    return applyCookies(jsonOk<CreateEntityResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
+    return applyCookies(jsonOk<CreateEntityEndpointResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return applyCookies(jsonFail(err, errorToStatus(err)));
@@ -104,27 +104,27 @@ export async function POST(request: NextRequest) {
 }
 ```
 
-### Multiple HTTP methods in one route file
+### Multiple HTTP methods in one endpoint file
 
-A single route file can export multiple HTTP methods (`GET`, `POST`, `PUT`, `DELETE`). Each is an independent function with its own response interfaces and try-catch blocks:
+A single endpoint file can export multiple HTTP methods (`GET`, `POST`, `PUT`, `DELETE`). Each is an independent function with its own response interfaces and try-catch blocks:
 
 ```typescript
 // GET handler
-export interface GetEntityResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
-export interface GetEntityResponseDataError extends ApiErr {}
+export interface GetEntityEndpointResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
+export interface GetEntityEndpointResponseDataError extends ApiErr {}
 export async function GET(_request: NextRequest) { ... }
 
 // PUT handler
-export interface PutEntityResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
-export interface PutEntityResponseDataError extends ApiErr {}
+export interface PutEntityEndpointResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
+export interface PutEntityEndpointResponseDataError extends ApiErr {}
 export async function PUT(request: NextRequest) { ... }
 ```
 
 ---
 
-## Admin/cron route template
+## Admin/cron endpoint template
 
-Secret validation before try-blocks. Admin client instead of route client. No `applyCookies`.
+Secret validation before try-blocks. Admin client instead of endpoint client. No `applyCookies`.
 
 ```typescript
 import { NextRequest } from "next/server";
@@ -150,11 +150,11 @@ function getCronSecret(request: NextRequest): string | null {
   return request.headers.get("x-cron-secret");
 }
 
-export interface CleanupEntityResponseDataSuccess extends ApiOk<{
+export interface CleanupEntityEndpointResponseDataSuccess extends ApiOk<{
   deleted: number;
 }> {}
 
-export interface CleanupEntityResponseDataError extends ApiErr {}
+export interface CleanupEntityEndpointResponseDataError extends ApiErr {}
 
 export async function POST(request: NextRequest) {
   const secret = getCronSecret(request);
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await cleanupEntityController({ adminClient });
-    return jsonOk<CleanupEntityResponseDataSuccess["data"]>(result);
+    return jsonOk<CleanupEntityEndpointResponseDataSuccess["data"]>(result);
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return jsonFail(err, errorToStatus(err));
@@ -190,11 +190,11 @@ export async function POST(request: NextRequest) {
 
 ## Key rules
 
-1. **No unit tests** — routes are thin; covered by E2E tests
+1. **No unit tests** — endpoints are thin; covered by E2E tests
 2. **Two try-catch blocks** — first for client creation, second for controller call
-3. **`applyCookies`** wraps both success and error responses (standard routes only)
+3. **`applyCookies`** wraps both success and error responses (standard endpoints only)
 4. **Domain → API conversion** — use `entityToApi(result.entity)` before `jsonOk`
-5. **`routeClientResult` typing** — `Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>`
+5. **`endpointClientResult` typing** — `Awaited<ReturnType<typeof createSupabaseServerEndpointClientOrThrow>>`
 6. **Error normalization** — `const err = error instanceof Error ? error : new Error(String(error))`
 7. **`errorToStatus`** maps error types to HTTP status codes
-8. **Admin routes** validate `CRON_SECRET` before any try-catch blocks
+8. **Admin endpoints** validate `CRON_SECRET` before any try-catch blocks

@@ -21,22 +21,22 @@ Each file: params type + params schema + one exported async function.
 
 ## Client suffix in name
 
-`_server_route` | `_admin` — indicates where the service is invoked, not which client it uses internally.
+`_server_endpoint` | `_admin` — indicates where the service is invoked, not which client it uses internally.
 
 ## Canonical example
 
-`src/lib/server/services/auth/register_server_route_service.ts`
+`src/lib/server/services/auth/register_server_endpoint_service.ts`
 
 ## Params schema composition
 
 Compose business field validations from shared schemas; define service-specific fields inline:
 
 ```typescript
-export const updateEntityServerRouteServiceParamsSchema = z.object({
+export const updateEntityServerEndpointServiceParamsSchema = z.object({
   name: entityFormDataSchema.shape.name,        // composed from shared schema
   user: authUserSchema,                          // service-specific
-  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
-}) satisfies z.ZodType<UpdateEntityServerRouteServiceParams>;
+  endpointClient: z.custom<SupabaseServerEndpointClient>((val) => val != null),
+}) satisfies z.ZodType<UpdateEntityServerEndpointServiceParams>;
 ```
 
 ## Domain updates
@@ -62,8 +62,8 @@ const { mockGetProfile, mockUpdateProfile } = vi.hoisted(() => ({
 }));
 
 // 3. Wire mocks
-vi.mock("@server/repositories/profile/get_profile_by_id_server_route_repository", () => ({
-  getProfileByIdServerRouteRepository: mockGetProfile,
+vi.mock("@server/repositories/profile/get_profile_by_id_server_endpoint_repository", () => ({
+  getProfileByIdServerEndpointRepository: mockGetProfile,
 }));
 
 // 4. Import SUT LAST
@@ -73,7 +73,7 @@ import { updateEntityService } from "./update_entity_service";
 ### Fake clients (never called — repos are mocked)
 
 ```typescript
-const fakeRouteClient = {} as never;
+const fakeEndpointClient = {} as never;
 const fakeAdminClient = {} as never;
 ```
 

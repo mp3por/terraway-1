@@ -20,7 +20,7 @@ Each file: params type + params schema + one exported async function.
 1. `validateWithSchemaOrThrow(params, schema, "Invalid parameters")` as **first line**
 2. Destructure params after validation
 3. Parse body if needed (try-catch `request.json()`, validate with form/body schema)
-4. Get current user via `getCurrentAuthUserServerRouteRepository` (route controllers only)
+4. Get current user via `getCurrentAuthUserServerEndpointRepository` (endpoint controllers only)
 5. Call service — let it throw
 6. Return result
 
@@ -28,8 +28,8 @@ Each file: params type + params schema + one exported async function.
 
 | Variant | Params | Body | Auth |
 |---------|--------|------|------|
-| **Body-parsing** | `{ routeClient, request }` | `request.json()` in try-catch → validate with schema | `getCurrentAuthUserServerRouteRepository` |
-| **No-body** | `{ routeClient }` or `{ adminClient }` | None | Route: gets user. Admin: skips. |
+| **Body-parsing** | `{ endpointClient, request }` | `request.json()` in try-catch → validate with schema | `getCurrentAuthUserServerEndpointRepository` |
+| **No-body** | `{ endpointClient }` or `{ adminClient }` | None | Endpoint: gets user. Admin: skips. |
 
 ## Body parsing
 
@@ -46,7 +46,7 @@ const { field1, field2 } = body as EntityFormData;
 
 ## Auth user
 
-Controllers call `getCurrentAuthUserServerRouteRepository({ client: routeClient })` directly. Auth checks (`userIsNotAnonymousOrThrow`) belong in the **service**, not the controller.
+Controllers call `getCurrentAuthUserServerEndpointRepository({ client: endpointClient })` directly. Auth checks (`userIsNotAnonymousOrThrow`) belong in the **service**, not the controller.
 
 ## Test patterns
 
@@ -54,15 +54,15 @@ Controllers call `getCurrentAuthUserServerRouteRepository({ client: routeClient 
 
 ```typescript
 const mockUser = new AuthUser({ /* all 16+ fields */ });
-const fakeRouteClient = {} as never;
+const fakeEndpointClient = {} as never;
 
 const { mockGetUser, mockService } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockService: vi.fn(),
 }));
 
-vi.mock("@server/repositories/user/get_current_auth_user_server_route_repository", () => ({
-  getCurrentAuthUserServerRouteRepository: mockGetUser,
+vi.mock("@server/repositories/user/get_current_auth_user_server_endpoint_repository", () => ({
+  getCurrentAuthUserServerEndpointRepository: mockGetUser,
 }));
 vi.mock("@server/services/entity/service_name", () => ({
   serviceName: mockService,
@@ -87,7 +87,7 @@ function makeInvalidRequest() {
 | Variant | Tests |
 |---------|-------|
 | Body-parsing | happy path, delegation (service params), auth delegation, invalid body (schema), unparseable body (JSON), ValidationError on invalid params |
-| No-body (route) | happy path, auth delegation, service delegation, auth error propagation, ValidationError on invalid params |
+| No-body (endpoint) | happy path, auth delegation, service delegation, auth error propagation, ValidationError on invalid params |
 | Admin | happy path, service delegation, error propagation, ValidationError on invalid params |
 
 **Real validation schemas are exercised** — controller tests do NOT mock body schemas.

@@ -1,13 +1,13 @@
 ---
 name: service-layer
-description: Load this skill when creating or modifying backend services (server-route and admin) — business logic orchestration, params schema composition, dependency injection, and test templates with vi.hoisted() wiring.
+description: Load this skill when creating or modifying backend services (server-endpoint and admin) — business logic orchestration, params schema composition, dependency injection, and test templates with vi.hoisted() wiring.
 ---
 
 # Service Layer Patterns (Backend)
 
 Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Service Client Type Suffix, Dictionary Parameters.
 
-> **Scope**: This skill covers **backend services** (`_server_route` and `_admin`) in `src/lib/server/services/`. For browser services in `src/lib/client/`, load the `fe-service-layer` skill instead.
+> **Scope**: This skill covers **backend services** (`_server_endpoint` and `_admin`) in `src/lib/server/services/`. For browser services in `src/lib/client/`, load the `fe-service-layer` skill instead.
 
 ## Service implementation
 
@@ -25,7 +25,7 @@ Services include a context suffix indicating where they are invoked:
 
 | Suffix | Context | Typical caller |
 |--------|---------|----------------|
-| `_server_route` | Route handlers | Controllers in API routes |
+| `_server_endpoint` | Endpoint handlers | Controllers in API endpoints |
 | `_admin` | Admin operations | Cron controllers, other services |
 
 ### Params schema composition
@@ -35,15 +35,15 @@ Compose business field validations from shared schemas to keep rules in sync bet
 ```typescript
 import { registerFormDataSchema } from "@shared/validations/register_form_data_schema";
 
-export const registerServerRouteServiceParamsSchema = z.object({
+export const registerServerEndpointServiceParamsSchema = z.object({
   // Business fields — composed from shared schema
   email: registerFormDataSchema.shape.email,
   fullName: registerFormDataSchema.shape.fullName,
   // Service-specific fields — defined inline
   user: authUserSchema,
-  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
+  endpointClient: z.custom<SupabaseServerEndpointClient>((val) => val != null),
   emailRedirectTo: z.string().min(1, "Email redirect URL is required"),
-}) satisfies z.ZodType<RegisterServerRouteServiceParams>;
+}) satisfies z.ZodType<RegisterServerEndpointServiceParams>;
 ```
 
 **Do not** use `.shape.fieldName` for non-business fields (user, client, adminClient) — those are service-specific.
@@ -84,9 +84,9 @@ try {
 
 ```typescript
 import { z } from "zod";
-import { getEntityByIdServerRouteRepository } from "@server/repositories/entity/get_entity_by_id_server_route_repository";
-import { updateEntityServerRouteRepository } from "@server/repositories/entity/update_entity_server_route_repository";
-import { SupabaseServerRouteClient } from "@server/supabase/client_server_route";
+import { getEntityByIdServerEndpointRepository } from "@server/repositories/entity/get_entity_by_id_server_endpoint_repository";
+import { updateEntityServerEndpointRepository } from "@server/repositories/entity/update_entity_server_endpoint_repository";
+import { SupabaseServerEndpointClient } from "@server/supabase/client_server_endpoint";
 import { userIsNotAnonymousOrThrow } from "@shared/auth/user_is_anonymous";
 import { authUserSchema } from "@shared/domain/auth_user/auth_user";
 import { EntityWrite } from "@shared/domain/entity/entity_write";
@@ -95,41 +95,41 @@ import { validateWithSchemaOrThrow } from "@shared/zod/validate_with_schema";
 import type { AuthUser } from "@shared/domain/auth_user/auth_user";
 import type { Entity } from "@shared/domain/entity/entity";
 
-export type UpdateEntityServerRouteServiceParams = {
+export type UpdateEntityServerEndpointServiceParams = {
   name: string;
   user: AuthUser;
-  routeClient: SupabaseServerRouteClient;
+  endpointClient: SupabaseServerEndpointClient;
 };
 
-export const updateEntityServerRouteServiceParamsSchema = z.object({
+export const updateEntityServerEndpointServiceParamsSchema = z.object({
   name: entityFormDataSchema.shape.name,
   user: authUserSchema,
-  routeClient: z.custom<SupabaseServerRouteClient>((val) => val != null),
-}) satisfies z.ZodType<UpdateEntityServerRouteServiceParams>;
+  endpointClient: z.custom<SupabaseServerEndpointClient>((val) => val != null),
+}) satisfies z.ZodType<UpdateEntityServerEndpointServiceParams>;
 
-export async function updateEntityServerRouteService(
-  params: UpdateEntityServerRouteServiceParams
+export async function updateEntityServerEndpointService(
+  params: UpdateEntityServerEndpointServiceParams
 ): Promise<{ entity: Entity }> {
-  validateWithSchemaOrThrow(params, updateEntityServerRouteServiceParamsSchema, "Invalid parameters");
-  const { name, user, routeClient } = params;
+  validateWithSchemaOrThrow(params, updateEntityServerEndpointServiceParamsSchema, "Invalid parameters");
+  const { name, user, endpointClient } = params;
 
   userIsNotAnonymousOrThrow({ user });
 
-  const existing = await getEntityByIdServerRouteRepository({
+  const existing = await getEntityByIdServerEndpointRepository({
     entityId: user.id,
-    client: routeClient,
+    client: endpointClient,
   });
 
   const entityWrite = new EntityWrite({ ...existing, name });
-  await updateEntityServerRouteRepository({
+  await updateEntityServerEndpointRepository({
     entityId: user.id,
     data: entityWrite,
-    client: routeClient,
+    client: endpointClient,
   });
 
-  const updated = await getEntityByIdServerRouteRepository({
+  const updated = await getEntityByIdServerEndpointRepository({
     entityId: user.id,
-    client: routeClient,
+    client: endpointClient,
   });
 
   return { entity: updated };
@@ -183,20 +183,20 @@ const { mockGetProfile, mockUpdateProfile, mockGetCurrentUser } = vi.hoisted(() 
 }));
 
 // 2. Wire mocks to module paths
-vi.mock("@server/repositories/profile/get_profile_by_id_server_route_repository", () => ({
-  getProfileByIdServerRouteRepository: mockGetProfile,
+vi.mock("@server/repositories/profile/get_profile_by_id_server_endpoint_repository", () => ({
+  getProfileByIdServerEndpointRepository: mockGetProfile,
 }));
 
-vi.mock("@server/repositories/profile/update_profile_server_route_repository", () => ({
-  updateProfileServerRouteRepository: mockUpdateProfile,
+vi.mock("@server/repositories/profile/update_profile_server_endpoint_repository", () => ({
+  updateProfileServerEndpointRepository: mockUpdateProfile,
 }));
 
-vi.mock("@server/repositories/user/get_current_auth_user_server_route_repository", () => ({
-  getCurrentAuthUserServerRouteRepository: mockGetCurrentUser,
+vi.mock("@server/repositories/user/get_current_auth_user_server_endpoint_repository", () => ({
+  getCurrentAuthUserServerEndpointRepository: mockGetCurrentUser,
 }));
 
 // 3. Import SUT after mocks
-import { updateEntityServerRouteService } from "./update_entity_server_route_service";
+import { updateEntityServerEndpointService } from "./update_entity_server_endpoint_service";
 ```
 
 ### Factory helpers for AuthUser
@@ -252,7 +252,7 @@ function makeNonAnonUser(): AuthUser {
 Services receive Supabase clients as params, but since repositories are mocked, the clients are never actually called:
 
 ```typescript
-const fakeRouteClient = {} as never;
+const fakeEndpointClient = {} as never;
 const fakeAdminClient = {} as never;
 ```
 

@@ -12,13 +12,13 @@ This document describes the coding standards and conventions for the **backend A
 
 We separate concerns into four layers plus provider so each has a single responsibility:
 
-- **Route** – HTTP boundary: create route client, extract data from request, call controller, handle errors with `errorToStatus`. Does **not** contain business logic.
-- **Controller** – Receives route client and request; parses body, validates with `validateWithSchemaOrThrow`, gets user, creates admin client if needed, calls service. Throws on failure.
+- **Endpoint** – HTTP boundary: create endpoint client, extract data from request, call controller, handle errors with `errorToStatus`. Does **not** contain business logic.
+- **Controller** – Receives endpoint client and request; parses body, validates with `validateWithSchemaOrThrow`, gets user, creates admin client if needed, calls service. Throws on failure.
 - **Service** – Business logic: orchestrate flows, call repositories and providers, return domain results. Throws on failure.
 - **Repository** – Data access: execute Supabase queries, use mappers. Throws on failure.
 - **Provider** – External dependencies (storage, third-party APIs). Same level as repository. Grouped by domain (like services). Throws or best-effort depending on use case.
 
-**Why**: Keeps business logic testable without HTTP or database, keeps routes thin and focused on translation, keeps repositories as the single place for data access, centralizes error handling at the route level.
+**Why**: Keeps business logic testable without HTTP or database, keeps endpoints thin and focused on translation, keeps repositories as the single place for data access, centralizes error handling at the endpoint level.
 
 ### Repositories Grouped by Entity, Services and Providers by Domain
 
@@ -47,8 +47,8 @@ Do not use types exported by dependencies (e.g. `User` from `@supabase/supabase-
 
 **Map at the boundary**:
 
-- **External clients** (Supabase auth, DB): Convert immediately when receiving — e.g. `authUserFromAuth(data.user)`, `profileFromDatabase(row)`. Only the boundary (AuthProvider, route handlers, repositories) touches raw dependency types.
-- **HTTP API responses**: Use explicit API models (`ProfileApi`, etc.). Routes return `EntityApi`; client uses `entityFromApi(data)` to validate and reconstruct the domain instance before storing in signals/state.
+- **External clients** (Supabase auth, DB): Convert immediately when receiving — e.g. `authUserFromAuth(data.user)`, `profileFromDatabase(row)`. Only the boundary (AuthProvider, endpoint handlers, repositories) touches raw dependency types.
+- **HTTP API responses**: Use explicit API models (`ProfileApi`, etc.). Endpoints return `EntityApi`; client uses `entityFromApi(data)` to validate and reconstruct the domain instance before storing in signals/state.
 
 **Examples**: `AuthUser` instead of Supabase `User`; `Profile` instead of `Tables<"profiles">`.
 
@@ -86,7 +86,7 @@ When an entity is returned over HTTP, define an explicit **API model** (e.g. `Pr
 - **entityToApi(entity)** — Maps domain → API (e.g. `createdAt.toISOString()`).
 - **entityFromApi(data)** — Validates with `entityApiSchema`, parses date strings to `Date`, returns domain instance.
 
-**Usage**: API routes return `ProfileApi`; use `profileToApi(profileFromDatabase(row))` before `jsonOk`. Client uses `profileFromApi(response.data.profile)` to get `Profile`.
+**Usage**: API endpoints return `ProfileApi`; use `profileToApi(profileFromDatabase(row))` before `jsonOk`. Client uses `profileFromApi(response.data.profile)` to get `Profile`.
 
 **Why**: Explicit HTTP contract; type-safe on both sides; `profileFromApi` correctly expects strings and parses them to `Date`.
 
@@ -98,9 +98,9 @@ All service and repository functions take a single options object (e.g. `{ token
 
 ### Throw-Based Error Handling
 
-Repositories, services, and controllers throw on failure. The route wraps the controller call in try/catch and uses `errorToStatus` to map errors to HTTP status codes. Errors are exceptional; the happy path stays linear.
+Repositories, services, and controllers throw on failure. The endpoint wraps the controller call in try/catch and uses `errorToStatus` to map errors to HTTP status codes. Errors are exceptional; the happy path stays linear.
 
-**Why**: Simplifies consumer code; centralizes error_to_status mapping at the route level.
+**Why**: Simplifies consumer code; centralizes error_to_status mapping at the endpoint level.
 
 ### One Function Per File
 
@@ -110,13 +110,13 @@ Each file from the Four-Layer Architecture exports exactly one function. File na
 
 ### No Barrel Exports
 
-Import directly from each file (e.g. `@server/repositories/profile/get_profile_by_id_server_route_repository`). No `index.ts` re-exports.
+Import directly from each file (e.g. `@server/repositories/profile/get_profile_by_id_server_endpoint_repository`). No `index.ts` re-exports.
 
 **Why**: Explicit dependencies, better tree-shaking, no circular dependency risk.
 
 ### Validation (Defense in Depth)
 
-Route validates with Zod for the HTTP layer. Controller validates body. Service also validates inputs before business logic.
+Endpoint validates with Zod for the HTTP layer. Controller validates body. Service also validates inputs before business logic.
 
 **Why**: Fail fast at the boundary; service remains safe even if called from another entry point.
 
@@ -158,13 +158,13 @@ const registerServiceParamsSchema = z.object({
 
 ### Supabase Client Injection
 
-Services receive the Supabase client(s) they need. The route or controller creates the client(s) and passes them in.
+Services receive the Supabase client(s) they need. The endpoint or controller creates the client(s) and passes them in.
 
 **Why**: Services stay testable; no coupling to `createSupabaseAdminClient` internally.
 
 ### Co-located Tests
 
-Unit tests live next to the source file (e.g. `merge_anonymous_user_into_user_server_route_service.test.ts` next to `merge_anonymous_user_into_user_server_route_service.ts`).
+Unit tests live next to the source file (e.g. `merge_anonymous_user_into_user_server_endpoint_service.test.ts` next to `merge_anonymous_user_into_user_server_endpoint_service.ts`).
 
 **Why**: Easy to find; keeps test and implementation together.
 
@@ -174,31 +174,31 @@ Unit tests live next to the source file (e.g. `merge_anonymous_user_into_user_se
 
 ### API Response Types
 
-- Use `EntityApi` (e.g. `ProfileApi`) in API response interfaces, not domain types. Routes convert domain → API with `entityToApi()` before `jsonOk`.
+- Use `EntityApi` (e.g. `ProfileApi`) in API response interfaces, not domain types. Endpoints convert domain → API with `entityToApi()` before `jsonOk`.
 
-### Route Handler Pattern
+### Endpoint Pattern
 
-- Two try-catch blocks: (1) `createSupabaseServerRouteClientOrThrow`, (2) controller call
+- Two try-catch blocks: (1) `createSupabaseServerEndpointClientOrThrow`, (2) controller call
 - On catch: `jsonFail(error, errorToStatus(error))`
 - Use `applyCookies` when available (after first try succeeds)
 
 ### Controller Pattern
 
-- Params: `{ routeClient, request }` (or `{ routeClient, data }` for no-body routes)
+- Params: `{ endpointClient, request }` (or `{ endpointClient, data }` for no-body endpoints)
 - Parse body, validate with `validateWithSchemaOrThrow`
-- Use `getCurrentAuthUserServerRouteRepository` to get the user; pass the user to the service. Auth/identity checks like `userIsNotAnonymousOrThrow` are business rules and belong in the service, not the controller.
+- Use `getCurrentAuthUserServerEndpointRepository` to get the user; pass the user to the service. Auth/identity checks like `userIsNotAnonymousOrThrow` are business rules and belong in the service, not the controller.
 - Call service; let it throw
 
 ### Error Handling
 
-- **errorToStatus**: Maps error types to HTTP status (ValidationError→400, NotFoundError→404, UnauthorizedUserServerRouteError→401, UserMustNotBeAnonymousError→400, CreateSupabaseServerRouteClientError→500, CreateSupabaseAdminClientError→500, default→500)
-- **Custom errors**: `ValidationError`, `NotFoundError`, `UserMustNotBeAnonymousError`, `CreateSupabaseServerRouteClientError`, `CreateSupabaseAdminClientError`
+- **errorToStatus**: Maps error types to HTTP status (ValidationError→400, NotFoundError→404, UnauthorizedUserServerEndpointError→401, UserMustNotBeAnonymousError→400, CreateSupabaseServerEndpointClientError→500, CreateSupabaseAdminClientError→500, default→500)
+- **Custom errors**: `ValidationError`, `NotFoundError`, `UserMustNotBeAnonymousError`, `CreateSupabaseServerEndpointClientError`, `CreateSupabaseAdminClientError`
 
 ### Supabase Client Helpers
 
-- `createSupabaseServerRouteClientOrThrow` – returns `{ supabase, applyCookies }` or throws
+- `createSupabaseServerEndpointClientOrThrow` – returns `{ supabase, applyCookies }` or throws
 - `createSupabaseAdminClientOrThrow` – returns admin client or throws
-- Return-based variants (`createSupabaseServerRouteClient`, `createSupabaseAdminClient`) remain for routes not yet migrated
+- Return-based variants (`createSupabaseServerEndpointClient`, `createSupabaseAdminClient`) remain for endpoints not yet migrated
 
 ### Validation Helpers
 
@@ -207,7 +207,7 @@ Unit tests live next to the source file (e.g. `merge_anonymous_user_into_user_se
 
 ### Auth Helpers
 
-- `getCurrentAuthUserServerRouteRepository` – call with `{ client: routeClient }` to get `AuthUser` or throw `UnauthorizedUserServerRouteError` when not logged in.
+- `getCurrentAuthUserServerEndpointRepository` – call with `{ client: endpointClient }` to get `AuthUser` or throw `UnauthorizedUserServerEndpointError` when not logged in.
 - `userIsNotAnonymousOrThrow` – throws when user is anonymous (use when non-anonymous required). Typically called from services when a use case requires a non-anonymous user.
 
 ### Folder Structure
@@ -241,7 +241,7 @@ src/lib/
     nextjs/
       error_to_status.ts
     supabase/
-      client_server_route.ts
+      client_server_endpoint.ts
       client_server_admin.ts
       client_server_components.ts
   client/
@@ -291,8 +291,8 @@ src/lib/
 
 | Layer      | File (snake_case)                      | Function (camelCase)            |
 | ---------- | --------------------------------------- | ------------------------------ |
-| Repository | `get_profile_by_id_server_route_repository.ts` | `getProfileByIdServerRouteRepository` |
-| Service    | `merge_anonymous_user_into_user_server_route_service.ts` | `mergeAnonymousUserIntoUserServerRouteService` |
+| Repository | `get_profile_by_id_server_endpoint_repository.ts` | `getProfileByIdServerEndpointRepository` |
+| Service    | `merge_anonymous_user_into_user_server_endpoint_service.ts` | `mergeAnonymousUserIntoUserServerEndpointService` |
 | Controller | `merge_data_controller.ts`              | `mergeDataController`          |
 | Provider   | `delete_user_scoped_data_admin_provider.ts` | `deleteUserScopedDataAdminProvider` |
 | Domain     | `profile.ts`                            | `profileFromDatabase`, `profileSchema` |
@@ -301,12 +301,12 @@ src/lib/
 
 ### Naming Conventions
 
-- **Principle**: Use explicit names that let the reader understand what the function does without reading the implementation (e.g. `getUserByIdOrThrow`, `mergeAnonymousUserIntoUserServerRouteService`).
-- **Controllers**: Coupled to the route. Route name is acceptable (e.g. `mergeDataController` for `POST /api/auth/merge-data`).
-- **Services**: Coupled to functionality, not the route. Name describes the use case (e.g. `mergeAnonymousUserIntoUserServerRouteService`, not `mergeDataService`). Include a client-type suffix (`ServerRoute`, `Browser`, `Admin`) before `Service` to indicate the context where the service must be invoked (see Service Client Type Suffix).
-- **Repositories**: `get<Entity>By<Field>Repository`, `delete<Entity>ByIdRepository`, etc. Describe the data operation. Include a client-type suffix (`ServerRoute`, `Browser`, `Admin`) before `Repository` to indicate the required Supabase client (see Repository Client Type Suffix).
-- **Providers**: Same as services—describe the external operation (e.g. `deleteUserScopedDataAdminProvider`). Include a client-type suffix (`ServerRoute`, `Browser`, `Admin`) before `Provider` to indicate the required Supabase client (see Provider Client Type Suffix).
-- **Helpers that throw**: Suffix with `OrThrow` when they throw on failure (e.g. `userIsNotAnonymousOrThrow`, `createSupabaseServerRouteClientOrThrow`).
+- **Principle**: Use explicit names that let the reader understand what the function does without reading the implementation (e.g. `getUserByIdOrThrow`, `mergeAnonymousUserIntoUserServerEndpointService`).
+- **Controllers**: Coupled to the endpoint. Endpoint name is acceptable (e.g. `mergeDataController` for `POST /api/auth/merge-data`).
+- **Services**: Coupled to functionality, not the endpoint. Name describes the use case (e.g. `mergeAnonymousUserIntoUserServerEndpointService`, not `mergeDataService`). Include a client-type suffix (`ServerEndpoint`, `Browser`, `Admin`) before `Service` to indicate the context where the service must be invoked (see Service Client Type Suffix).
+- **Repositories**: `get<Entity>By<Field>Repository`, `delete<Entity>ByIdRepository`, etc. Describe the data operation. Include a client-type suffix (`ServerEndpoint`, `Browser`, `Admin`) before `Repository` to indicate the required Supabase client (see Repository Client Type Suffix).
+- **Providers**: Same as services—describe the external operation (e.g. `deleteUserScopedDataAdminProvider`). Include a client-type suffix (`ServerEndpoint`, `Browser`, `Admin`) before `Provider` to indicate the required Supabase client (see Provider Client Type Suffix).
+- **Helpers that throw**: Suffix with `OrThrow` when they throw on failure (e.g. `userIsNotAnonymousOrThrow`, `createSupabaseServerEndpointClientOrThrow`).
 - **File names**: snake_case. Function names: camelCase. Params schema: `<functionName>ParamsSchema`.
 
 ### Repository Patterns
@@ -325,12 +325,12 @@ Repository file and function names include a suffix indicating the Supabase clie
 
 | Suffix          | Client Type               | Use case                                      |
 | --------------- | ------------------------- | --------------------------------------------- |
-| `_server_route` | `SupabaseServerRouteClient` | Server-side route handlers (API routes)       |
+| `_server_endpoint` | `SupabaseServerEndpointClient` | Server-side endpoint handlers (API endpoints) |
 | `_browser`      | `SupabaseBrowserClient`   | Client components (browser, client-side auth) |
 | `_admin`        | `SupabaseAdminClient`     | Server-side operations that bypass RLS         |
 
 **Examples**:
-- `get_current_auth_user_server_route_repository.ts` → `getCurrentAuthUserServerRouteRepository` (route handlers)
+- `get_current_auth_user_server_endpoint_repository.ts` → `getCurrentAuthUserServerEndpointRepository` (endpoint handlers)
 - `create_anonymous_user_browser_repository.ts` → `createAnonymousUserBrowserRepository` (client components)
 - `get_user_by_id_admin_repository.ts` → `getUserByIdAdminRepository` (admin operations)
 
@@ -340,7 +340,7 @@ Provider file and function names include a suffix indicating the Supabase client
 
 | Suffix          | Client Type               | Use case                                      |
 | --------------- | ------------------------- | --------------------------------------------- |
-| `_server_route` | `SupabaseServerRouteClient` | Server-side route handlers (API routes)       |
+| `_server_endpoint` | `SupabaseServerEndpointClient` | Server-side endpoint handlers (API endpoints) |
 | `_browser`      | `SupabaseBrowserClient`   | Client components (browser, client-side auth) |
 | `_admin`        | `SupabaseAdminClient`     | Server-side operations that bypass RLS         |
 
@@ -353,12 +353,12 @@ Service file and function names include a suffix indicating the context where th
 
 | Suffix          | Context                    | Use case                                      |
 | --------------- | -------------------------- | --------------------------------------------- |
-| `_server_route` | Route handlers (API routes) | Services invoked from controllers with routeClient |
+| `_server_endpoint` | Endpoint handlers (API endpoints) | Services invoked from controllers with endpointClient |
 | `_browser`      | Client components          | Services invoked from browser (client-side)   |
 | `_admin`        | Admin operations           | Services that use only adminClient            |
 
 **Examples**:
-- `merge_anonymous_user_into_user_server_route_service.ts` → `mergeAnonymousUserIntoUserServerRouteService` (route handlers)
+- `merge_anonymous_user_into_user_server_endpoint_service.ts` → `mergeAnonymousUserIntoUserServerEndpointService` (endpoint handlers)
 - `delete_user_admin_service.ts` → `deleteUserAdminService` (admin operations)
 
 ### Return Types
@@ -450,11 +450,11 @@ Use `validateWithSchemaOrThrow` from `@shared/zod/validate_with_schema` at the s
 
 ```ts
 // Example: service
-validateWithSchemaOrThrow(params, mergeAnonymousUserIntoUserServerRouteServiceParamsSchema, "Invalid parameters");
+validateWithSchemaOrThrow(params, mergeAnonymousUserIntoUserServerEndpointServiceParamsSchema, "Invalid parameters");
 const { token, user, adminClient } = params;
 
 // Example: repository
-validateWithSchemaOrThrow(params, getProfileByIdServerRouteRepositoryParamsSchema, "Invalid parameters");
+validateWithSchemaOrThrow(params, getProfileByIdServerEndpointRepositoryParamsSchema, "Invalid parameters");
 const { userId, client } = params;  // use original input
 ```
 
@@ -468,7 +468,7 @@ const { userId, client } = params;  // use original input
 
 ```mermaid
 flowchart LR
-    Route[Route] -->|try/catch, errorToStatus| Controller[Controller]
+    Endpoint[Endpoint] -->|try/catch, errorToStatus| Controller[Controller]
     Controller -->|validateWithSchemaOrThrow| Service[Service]
     Service -->|business logic| Repo[Repository]
     Service -->|business logic| Provider[Provider]
@@ -476,8 +476,8 @@ flowchart LR
     Provider -->|external deps| Ext[Storage etc]
     Repo -->|domain types| Service
     Service -->|data| Controller
-    Controller -->|data| Route
-    Route -->|jsonOk/jsonFail| Client[Client]
+    Controller -->|data| Endpoint
+    Endpoint -->|jsonOk/jsonFail| Client[Client]
 ```
 
 ---

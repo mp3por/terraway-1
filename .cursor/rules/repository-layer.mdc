@@ -21,11 +21,11 @@ Each file: params type + params schema + one exported async function.
 
 ## Client suffix in name
 
-`_server_route` | `_browser` | `_admin` — matches the Supabase client type the function requires.
+`_server_endpoint` | `_browser` | `_admin` — matches the Supabase client type the function requires.
 
 ## Canonical example
 
-`src/lib/server/repositories/profile/get_profile_by_id_server_route_repository.ts`
+`src/lib/server/repositories/profile/get_profile_by_id_server_endpoint_repository.ts`
 
 ## CRUD patterns
 
@@ -43,7 +43,7 @@ Each file: params type + params schema + one exported async function.
 ```typescript
 export const paramsSchema = z.object({
   entityId: z.string().min(1, "Entity ID is required"),
-  client: z.custom<SupabaseServerRouteClient>((val) => val != null),
+  client: z.custom<SupabaseServerEndpointClient>((val) => val != null),
 }) satisfies z.ZodType<ParamsType>;
 ```
 

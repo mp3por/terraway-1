@@ -1,46 +1,48 @@
 ---
-description: Route layer patterns — standard and admin/cron route handlers, response interfaces, applyCookies, error handling
+description: Endpoint layer patterns — standard and admin/cron endpoint handlers, response interfaces, applyCookies, error handling
 globs:
   - "**/app/api/**"
 alwaysApply: false
 ---
 
-# Route Layer
+# Endpoint Layer
 
-Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Route Handler Pattern. OpenCode skill: `.opencode/skills/route-layer/SKILL.md`.
+Full reference: `docs/engineering/CODING_STANDARDS_BACK_END.md` § Endpoint Pattern. OpenCode skill: `.opencode/skills/endpoint-layer/SKILL.md`.
+
+> "Endpoint" is the project term for HTTP API handlers (under `src/app/api/**`). The literal filename `route.ts` stays — that is a Next.js convention. "Route" is reserved for page navigation (see `@shared/routes/`).
 
 ## Canonical example
 
 `src/app/api/auth/register/route.ts`
 
-## No unit tests for routes
+## No unit tests for endpoints
 
-Routes are thin HTTP boundary functions — covered by E2E tests only.
+Endpoints are thin HTTP boundary functions — covered by E2E tests only.
 
 ## Two patterns
 
 | Pattern | Client | Auth | Cookies |
 |---------|--------|------|---------|
-| **Standard** | `createSupabaseServerRouteClientOrThrow` | Session from cookies | `applyCookies` wraps success + error |
+| **Standard** | `createSupabaseServerEndpointClientOrThrow` | Session from cookies | `applyCookies` wraps success + error |
 | **Admin/cron** | `createSupabaseAdminClientOrThrow` | `CRON_SECRET` header | No `applyCookies` |
 
-## Standard route scaffold
+## Standard endpoint scaffold
 
 ```typescript
 export async function GET(_request: NextRequest) {
-  let routeClientResult: Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>;
+  let endpointClientResult: Awaited<ReturnType<typeof createSupabaseServerEndpointClientOrThrow>>;
   try {
-    routeClientResult = await createSupabaseServerRouteClientOrThrow();
+    endpointClientResult = await createSupabaseServerEndpointClientOrThrow();
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return jsonFail(err, errorToStatus(err));
   }
 
-  const { supabase, applyCookies } = routeClientResult;
+  const { supabase, applyCookies } = endpointClientResult;
 
   try {
-    const result = await entityController({ routeClient: supabase });
-    return applyCookies(jsonOk<GetEntityResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
+    const result = await entityController({ endpointClient: supabase });
+    return applyCookies(jsonOk<GetEntityEndpointResponseDataSuccess["data"]>({ entity: entityToApi(result.entity) }));
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     return applyCookies(jsonFail(err, errorToStatus(err)));
@@ -48,7 +50,7 @@ export async function GET(_request: NextRequest) {
 }
 ```
 
-## Admin/cron route scaffold
+## Admin/cron endpoint scaffold
 
 Validate `CRON_SECRET` before try-blocks. No `applyCookies`.
 
@@ -73,14 +75,14 @@ export async function POST(request: NextRequest) {
 ## Response interfaces
 
 ```typescript
-export interface VerbEntityResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
-export interface VerbEntityResponseDataError extends ApiErr {}
+export interface VerbEntityEndpointResponseDataSuccess extends ApiOk<{ entity: EntityApi }> {}
+export interface VerbEntityEndpointResponseDataError extends ApiErr {}
 ```
 
 ## Key rules
 
 - Two try-catch blocks (client creation + controller call)
-- `applyCookies` wraps **both** success and error in standard routes
+- `applyCookies` wraps **both** success and error in standard endpoints
 - Convert domain → API with `entityToApi()` before `jsonOk`
-- `routeClientResult` typed as `Awaited<ReturnType<typeof createSupabaseServerRouteClientOrThrow>>`
+- `endpointClientResult` typed as `Awaited<ReturnType<typeof createSupabaseServerEndpointClientOrThrow>>`
 - Error normalization: `error instanceof Error ? error : new Error(String(error))`

@@ -3,21 +3,21 @@ import { NextResponse } from "next/server";
 import { createServerClient, SetAllCookies } from "@supabase/ssr";
 import type { Database } from "@shared/supabase/types";
 
-export type SupabaseServerRouteClient = ReturnType<typeof createServerClient<Database>>;
+export type SupabaseServerEndpointClient = ReturnType<typeof createServerClient<Database>>;
 
-export type SupabaseServerRouteClientResult = {
-  supabase: SupabaseServerRouteClient;
+export type SupabaseServerEndpointClientResult = {
+  supabase: SupabaseServerEndpointClient;
   applyCookies: (res: NextResponse) => NextResponse;
 };
 
-export class CreateSupabaseServerRouteClientError extends Error {
+export class CreateSupabaseServerEndpointClientError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "SupabaseServerRouteClientError";
+    this.name = "SupabaseServerEndpointClientError";
   }
 }
 
-export async function createSupabaseServerRouteClientOrThrow(): Promise<SupabaseServerRouteClientResult> {
+export async function createSupabaseServerEndpointClientOrThrow(): Promise<SupabaseServerEndpointClientResult> {
   try {
     const cookieStore = await cookies();
     const cookiesToSet: Parameters<SetAllCookies>[0] = [];
@@ -28,7 +28,7 @@ export async function createSupabaseServerRouteClientOrThrow(): Promise<Supabase
           return cookieStore.getAll();
         },
         setAll(newCookies) {
-          // In route handlers you can't "return a response" from here.
+          // In endpoint handlers you can't "return a response" from here.
           // Collect and apply to the response you return from the handler.
           cookiesToSet.push(...newCookies);
         },
@@ -42,14 +42,14 @@ export async function createSupabaseServerRouteClientOrThrow(): Promise<Supabase
 
     return { supabase, applyCookies };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create Supabase server route client";
-    throw new CreateSupabaseServerRouteClientError(message);
+    const message = error instanceof Error ? error.message : "Failed to create Supabase server endpoint client";
+    throw new CreateSupabaseServerEndpointClientError(message);
   }
 }
 
-export class UnauthorizedUserServerRouteError extends Error {
+export class UnauthorizedUserServerEndpointError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "UnauthorizedUserServerRouteError";
+    this.name = "UnauthorizedUserServerEndpointError";
   }
 }

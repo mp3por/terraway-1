@@ -11,7 +11,7 @@ This project uses three Supabase client types, each in its own file:
 
 | Client | File | Use case |
 |--------|------|----------|
-| Server Route | `@server/supabase/client_server_route.ts` | API route handlers — `createSupabaseServerRouteClientOrThrow()` returns `{ supabase, applyCookies }` |
+| Server Endpoint | `@server/supabase/client_server_endpoint.ts` | API endpoint handlers — `createSupabaseServerEndpointClientOrThrow()` returns `{ supabase, applyCookies }` |
 | Server Admin | `@server/supabase/client_server_admin.ts` | Bypass RLS — `createSupabaseAdminClientOrThrow()` |
 | Server Components | `@server/supabase/client_server_components.ts` | React Server Components — `createClient()` |
 | Browser | `@client/supabase/client_browser.ts` | Client components — `createClient()` |
@@ -79,7 +79,7 @@ create policy "storage: upload own"
 ## Auth patterns
 
 - Anonymous sign-in is supported — users can browse and later merge into a registered account
-- `getCurrentAuthUserServerRouteRepository({ client })` returns `AuthUser` or throws `UnauthorizedUserServerRouteError`
+- `getCurrentAuthUserServerEndpointRepository({ client })` returns `AuthUser` or throws `UnauthorizedUserServerEndpointError`
 - `userIsNotAnonymousOrThrow(user)` — use in services when the operation requires a non-anonymous user
 - Auth user is mapped from Supabase `User` to domain `AuthUser` at the boundary — never use Supabase `User` type in application code
 

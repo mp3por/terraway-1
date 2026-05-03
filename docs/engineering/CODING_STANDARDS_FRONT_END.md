@@ -48,7 +48,7 @@ A component does **not** contain business logic. It delegates to services and re
 A service's job is to:
 
 - **Orchestrate flows** – Coordinate multiple steps (e.g. fetch a token, perform an action, finalize)
-- **Call APIs and external systems** – Supabase, API routes, etc.
+- **Call APIs and external systems** – Supabase, API endpoints, etc.
 - **Transform data** – Validate, map, or aggregate as needed
 - **Return results** – Success/failure with typed return values (see [Errors](#errors-and-service-results) below)
 
@@ -337,7 +337,7 @@ Extract business logic to a service when:
 - A component's event handler has more than a few lines of orchestration
 - The logic involves multiple API calls or external systems
 - The logic would benefit from unit tests without rendering
-- The same logic might be reused (e.g. from another component or API route)
+- The same logic might be reused (e.g. from another component or API endpoint)
 
 Keep logic in the component when:
 
@@ -355,5 +355,5 @@ Co-locate **service** tests with implementation. For **component** tests (delega
 ## References
 
 - [CODING_STANDARDS_CROSS_CUTTING.md](./CODING_STANDARDS_CROSS_CUTTING.md) – Shared Zod, boundaries, imports, parameters, errors, tests
-- [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md) – Backend API layer (Route, Controller, Service, Repository)
+- [CODING_STANDARDS_BACK_END.md](./CODING_STANDARDS_BACK_END.md) – Backend API layer (Endpoint, Controller, Service, Repository)
 - [TESTING_PHILOSOPHY.md](./TESTING_PHILOSOPHY.md) – Testing approach for components and services
