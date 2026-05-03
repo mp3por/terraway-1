@@ -1,6 +1,6 @@
 # TerraWay — AI Agent Context
 
-TerraWay is a web app for electricity brokers (Next.js 16 + Supabase) that replaces an Excel-based workflow. Traders log daily trades through a form, and managers get a dashboard with analytics and insights. Multi-role system (trader, manager).
+TerraWay is an internal platform for **gas and energy traders** (Next.js 16 + Supabase) that replaces a two-Excel-file workflow (trading file + finance file) with a single source of truth for daily trades, balancing, pricing, and monthly financial reporting. Traders enter or import deals; the system auto-calculates daily balances, values, and margins; finance applies final prices and produces invoice-ready monthly reports; management consumes dashboards. **v1 focuses on daily gas trading**; electricity (hourly balancing) is a later expansion. Multi-role system: **trader, finance, management**.
 
 ## Architecture overview
 
