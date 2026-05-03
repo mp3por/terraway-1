@@ -1,6 +1,6 @@
-# Foodobox — AI Agent Context
+# TerraWay — AI Agent Context
 
-Foodobox is a surplus-food marketplace (Next.js 16 + Supabase) where vendors list discounted food boxes and customers pick them up. Pickup-only, Stripe payments, multi-role system (customer, vendor, admin).
+TerraWay is a web app for electricity brokers (Next.js 16 + Supabase) that replaces an Excel-based workflow. Traders log daily trades through a form, and managers get a dashboard with analytics and insights. Multi-role system (trader, manager).
 
 ## Architecture overview
 
