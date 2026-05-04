@@ -23,6 +23,7 @@
       "title": "Login",
       "description": "Enter your credentials to access your account",
       "signIn": "Sign in",
+      "signingIn": "Влизане...",
       "noAccount": "Don't have an account?",
       "register": "Register",
       "successToast": "Successfully logged in",
