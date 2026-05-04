@@ -11,4 +11,6 @@ import { buildQueryString, type QueryParams } from "./build_query_string";
 
 export const routes = {
   home: (params?: { query?: QueryParams }) => `/${buildQueryString(params?.query)}`,
+  login: (params?: { query?: QueryParams }) => `/login${buildQueryString(params?.query)}`,
+  profile: (params?: { query?: QueryParams }) => `/profile${buildQueryString(params?.query)}`,
 } as const;

@@ -19,4 +19,32 @@ describe("routes", () => {
       expect(routes.home({ query: { ref: "x", tag: ["a", "b"] } })).toBe("/?ref=x&tag=a&tag=b");
     });
   });
+
+  describe("login", () => {
+    it("returns '/login' with no params", () => {
+      expect(routes.login()).toBe("/login");
+    });
+
+    it("returns '/login' when an empty options object is passed", () => {
+      expect(routes.login({})).toBe("/login");
+    });
+
+    it("appends a query string when query is provided", () => {
+      expect(routes.login({ query: { redirect: "/profile" } })).toBe("/login?redirect=%2Fprofile");
+    });
+  });
+
+  describe("profile", () => {
+    it("returns '/profile' with no params", () => {
+      expect(routes.profile()).toBe("/profile");
+    });
+
+    it("returns '/profile' when an empty options object is passed", () => {
+      expect(routes.profile({})).toBe("/profile");
+    });
+
+    it("appends a query string when query is provided", () => {
+      expect(routes.profile({ query: { tab: "settings" } })).toBe("/profile?tab=settings");
+    });
+  });
 });
