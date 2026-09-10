@@ -142,9 +142,9 @@ The core entities the platform manages:
 
 | Feature | File | Status |
 |---------|------|--------|
-| *None yet* | — | — |
+| Authentication & Roles | [authentication_feature.md](./features/authentication_feature.md) | stable |
 
-Likely first extractions: `trade-entry`, `counterparty-and-contract`, `balancing`, `price-lifecycle`, `monthly-trading-view`, `monthly-finance-view`, `management-dashboard`.
+Likely next extractions: `trade-entry`, `counterparty-and-contract`, `balancing`, `price-lifecycle`, `monthly-trading-view`, `monthly-finance-view`, `management-dashboard`.
 
 ## Open Questions
 
